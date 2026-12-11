@@ -38,6 +38,34 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.get_json().get("token"))
 
+    def test_upload_and_free_download_round_trip(self):
+        token = self.client.get("/api/csrf").get_json()["token"]
+        headers = {"X-CSRFToken": token}
+        setup = self.client.post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner@example.test",
+            "password": "ci-owner-password-12345",
+        }, headers=headers)
+        self.assertEqual(setup.status_code, 201, setup.get_json())
+
+        token = self.client.get("/api/csrf").get_json()["token"]
+        upload = self.client.post("/api/games", data={
+            "title": "CI Test Game",
+            "category": "single",
+            "description": "Automated upload/download test",
+            "price_irr": "999999",
+            "file": ( __import__("io").BytesIO(b"gamezone-ci-file-content"), "ci-test.zip"),
+        }, headers={"X-CSRFToken": token}, content_type="multipart/form-data")
+        self.assertEqual(upload.status_code, 201, upload.get_json())
+        game_id = upload.get_json()["id"]
+
+        listing = self.client.get("/api/games").get_json()["games"]
+        self.assertTrue(any(g["id"] == game_id and g["price_irr"] == 0 for g in listing))
+
+        download = self.client.get(f"/api/download/{game_id}")
+        self.assertEqual(download.status_code, 200)
+        self.assertEqual(download.data, b"gamezone-ci-file-content")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
