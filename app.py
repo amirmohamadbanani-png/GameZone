@@ -358,8 +358,6 @@ def openapi_document():
         "/api/channels/{slug}/messages":{"get":{"summary":"Read channel messages","parameters":[{"name":"slug","in":"path","required":True,"schema":{"type":"string"}}],"responses":{"200":{"description":"Messages"}}}},
         "/api/register":{"post":{"summary":"Register a user","responses":{"201":{"description":"Created"},"400":{"description":"Invalid input"},"429":{"description":"Rate limited"}}}},
         "/api/login":{"post":{"summary":"Sign in","responses":{"200":{"description":"Signed in"},"401":{"description":"Invalid credentials"},"429":{"description":"Rate limited"}}}},
-        "/api/password-reset/request":{"post":{"summary":"Request password reset email","responses":{"202":{"description":"Request accepted"}}}},
-        "/api/password-reset/confirm":{"post":{"summary":"Confirm password reset","responses":{"200":{"description":"Password changed"},"400":{"description":"Invalid token or password"}}}},
         "/api/purchases":{"post":{"summary":"Create payment request (requires configured provider)","responses":{"201":{"description":"Payment URL"},"503":{"description":"Provider not configured"}}}},
         "/api/integrations/me":{"get":{"summary":"Identify the API-key owner","security":[{"apiKey":[]}],"responses":{"200":{"description":"Authenticated integration identity"},"401":{"description":"Invalid API key"}}}},
         "/api/openapi.json":{"get":{"summary":"OpenAPI document","responses":{"200":{"description":"OpenAPI JSON"}}}}
@@ -381,7 +379,7 @@ def register():
     username=clean_text(d.get("username"),40)
     email=clean_text(d.get("email"),254).lower()
     password=str(d.get("password") or "")
-    if len(username)<3 or not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+",email) or not re.fullmatch(r"[0-9]{6}",password):
+    if len(username)<3 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email) or not re.fullmatch(r"[0-9]{6}",password):
         return jsonify(error="invalid_registration", message="نام کاربری، ایمیل معتبر و رمز عددی دقیقاً ۶ رقمی لازم است."),400
     try:
         with db() as c:
@@ -426,7 +424,7 @@ def setup_owner():
     return jsonify(user=current_user(), owner_claimed=True),201
 
 @app.post("/api/login")
-@rate_limit("login", 10, 900)
+@rate_limit("login", 5, 900)
 def login():
     d=request.get_json(silent=True) or {}
     identifier=clean_text(d.get("identifier") or d.get("email") or d.get("username"),254).strip()
@@ -920,8 +918,6 @@ def integrations_me():
 def integrations_status():
     """Public capability status; never reveals credentials or secret values."""
     return jsonify(api={"version":"1.0","base_path":"/api","auth":"session-cookie+CSRF"},
-                   email={"provider":"smtp" if os.getenv("SMTP_HOST") else None,"configured":bool(os.getenv("SMTP_HOST")),
-                          "verification_required":os.getenv("REQUIRE_EMAIL_VERIFICATION","0")=="1"},
                    payment={"provider":"zarinpal" if os.getenv("ZARINPAL_MERCHANT_ID") else None,
                             "configured":bool(os.getenv("ZARINPAL_MERCHANT_ID")),
                             "sandbox":os.getenv("ZARINPAL_SANDBOX","0")=="1"})
