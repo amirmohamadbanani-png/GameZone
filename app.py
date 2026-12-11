@@ -1,4 +1,4 @@
-import os, re, json, sqlite3, secrets, hashlib, hmac, mimetypes, smtplib, ssl
+import os, re, json, sqlite3, secrets, hashlib, hmac, mimetypes
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from xml.sax.saxutils import escape as xml_escape
-from email.message import EmailMessage
 import requests
 
 BASE = Path(__file__).resolve().parent
@@ -28,8 +27,6 @@ if APP_ENV == "production":
                or os.getenv(name, "").strip().startswith("CHANGE_ME")]
     if missing:
         raise RuntimeError("Production configuration is incomplete. Set unique random values (32+ chars) for: " + ", ".join(missing))
-    if os.getenv("REQUIRE_EMAIL_VERIFICATION", "1") == "1" and not os.getenv("SMTP_HOST", "").strip():
-        raise RuntimeError("REQUIRE_EMAIL_VERIFICATION=1 requires SMTP_HOST and working SMTP credentials.")
 app.config.update(
     SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
     SESSION_COOKIE_HTTPONLY=True,
@@ -203,52 +200,6 @@ init_db()
 
 def public_base_url():
     return os.getenv("PUBLIC_BASE_URL", request.url_root.rstrip("/"))
-
-def send_email(to_email, subject, body):
-    """Send mail through configured SMTP. Returns False when SMTP is not configured."""
-    host=os.getenv("SMTP_HOST", "").strip()
-    if not host:
-        return False
-    msg=EmailMessage()
-    msg["Subject"]=subject
-    msg["From"]=os.getenv("SMTP_FROM", os.getenv("SMTP_USER", ""))
-    msg["To"]=to_email
-    msg.set_content(body)
-    port=int(os.getenv("SMTP_PORT", "587"))
-    user=os.getenv("SMTP_USER", "")
-    password=os.getenv("SMTP_PASSWORD", "")
-    if os.getenv("SMTP_USE_SSL", "0") == "1":
-        with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(), timeout=20) as server:
-            if user: server.login(user, password)
-            server.send_message(msg)
-    else:
-        with smtplib.SMTP(host, port, timeout=20) as server:
-            server.ehlo()
-            if os.getenv("SMTP_STARTTLS", "1") == "1":
-                server.starttls(context=ssl.create_default_context()); server.ehlo()
-            if user: server.login(user, password)
-            server.send_message(msg)
-    return True
-
-def issue_email_verification(user_id, email):
-    token=secrets.token_urlsafe(36)
-    token_hash=hashlib.sha256(token.encode()).hexdigest()
-    expires=(datetime.now(timezone.utc)+timedelta(hours=24)).isoformat()
-    with db() as c:
-        c.execute("INSERT INTO email_verification_tokens(user_id,token_hash,expires_at) VALUES(?,?,?)",(user_id,token_hash,expires))
-    link=f"{public_base_url()}/api/verify-email?token={token}"
-    return send_email(email, "Verify your GameZone email", f"Open this link to verify your email (valid for 24 hours):\n{link}\nIf you did not create this account, ignore this message.")
-
-def issue_password_reset(user_id, email):
-    token=secrets.token_urlsafe(36)
-    token_hash=hashlib.sha256(token.encode()).hexdigest()
-    expires=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
-    with db() as c:
-        c.execute("UPDATE password_reset_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL",(now(),user_id))
-        c.execute("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?)",(user_id,token_hash,expires))
-    link=f"{public_base_url()}/?reset_token={token}"
-    return send_email(email, "Reset your GameZone password",
-                      f"Use this link to reset your GameZone password (valid for one hour):\\n{link}\\nIf you did not request this, ignore this email.")
 
 def zarinpal_base():
     return "https://sandbox.zarinpal.com/pg/v4/payment" if os.getenv("ZARINPAL_SANDBOX", "0") == "1" else "https://payment.zarinpal.com/pg/v4/payment"
@@ -430,30 +381,20 @@ def register():
     username=clean_text(d.get("username"),40)
     email=clean_text(d.get("email"),254).lower()
     password=str(d.get("password") or "")
-    if len(username)<3 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email) or len(password)<12:
-        return jsonify(error="invalid_registration", message="نام کاربری، ایمیل معتبر و رمز حداقل ۱۲ کاراکتری لازم است."),400
+    if len(username)<3 or not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+",email) or not re.fullmatch(r"[0-9]{6}",password):
+        return jsonify(error="invalid_registration", message="نام کاربری، ایمیل معتبر و رمز عددی دقیقاً ۶ رقمی لازم است."),400
     try:
         with db() as c:
             if c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE",(username,)).fetchone():
                 return jsonify(error="email_or_username_exists"),409
-            cur=c.execute("INSERT INTO users(username,email,password_hash,role,status,created_at) VALUES(?,?,?,'user','active',?)",
+            cur=c.execute("INSERT INTO users(username,email,password_hash,role,status,email_verified,created_at) VALUES(?,?,?,'user','active',1,?)",
                           (username,email,generate_password_hash(password),now()))
             uid=cur.lastrowid
     except sqlite3.IntegrityError:
         return jsonify(error="email_or_username_exists"),409
     audit(uid,"register","user",uid)
-    email_sent=False
-    verification_required=os.getenv("REQUIRE_EMAIL_VERIFICATION", "0") == "1"
-    if os.getenv("SMTP_HOST"):
-        try: email_sent=issue_email_verification(uid,email)
-        except Exception: app.logger.exception("Verification email delivery failed")
-    if verification_required:
-        session.clear()
-        return jsonify(user=None, email_verification_sent=email_sent,
-                       email_verification_required=True),201
     session.clear(); session["uid"]=uid; session.permanent=True
-    return jsonify(user=current_user(), email_verification_sent=email_sent,
-                   email_verification_required=False),201
+    return jsonify(user=current_user(), email_verification_required=False),201
 
 @app.post("/api/setup-owner")
 @rate_limit("owner_setup", 5, 3600)
@@ -484,56 +425,6 @@ def setup_owner():
     audit(uid,"create_first_owner","user",uid,"owner_setup_code")
     return jsonify(user=current_user(), owner_claimed=True),201
 
-@app.get("/api/verify-email")
-def verify_email():
-    token=request.args.get("token", "")
-    token_hash=hashlib.sha256(token.encode()).hexdigest() if token else ""
-    with db() as c:
-        row=c.execute("SELECT id,user_id,expires_at,used_at FROM email_verification_tokens WHERE token_hash=?",(token_hash,)).fetchone()
-        if not row or row["used_at"] or row["expires_at"] < now():
-            return jsonify(error="invalid_or_expired_verification_token"),400
-        c.execute("UPDATE users SET email_verified=1 WHERE id=?",(row["user_id"],))
-        c.execute("UPDATE email_verification_tokens SET used_at=? WHERE id=?",(now(),row["id"]))
-    return jsonify(ok=True, email_verified=True, message="Email verified. You can return to GameZone and sign in.")
-
-@app.post("/api/password-reset/request")
-@rate_limit("password_reset", 5, 3600)
-def request_password_reset():
-    d=request.get_json(silent=True) or {}
-    email=clean_text(d.get("email"),254).lower()
-    # Same response whether the account exists or not, to prevent account enumeration.
-    with db() as c:
-        user=c.execute("SELECT id,email,status FROM users WHERE email=?",(email,)).fetchone()
-    sent=False
-    if user and user["status"]=="active" and os.getenv("SMTP_HOST"):
-        try:
-            sent=issue_password_reset(user["id"],user["email"])
-        except Exception:
-            app.logger.exception("Password reset email delivery failed")
-    return jsonify(ok=True, message="اگر حساب فعالی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.",
-                   email_delivery_configured=bool(os.getenv("SMTP_HOST"))),202
-
-@app.post("/api/password-reset/confirm")
-@rate_limit("password_reset_confirm", 10, 900)
-def confirm_password_reset():
-    d=request.get_json(silent=True) or {}
-    token=str(d.get("token") or "")
-    password=str(d.get("password") or "")
-    if len(password)<14:
-        return jsonify(error="weak_password",message="رمز جدید باید حداقل ۱۴ کاراکتر باشد."),400
-    token_hash=hashlib.sha256(token.encode()).hexdigest() if token else ""
-    with db() as c:
-        row=c.execute("SELECT id,user_id,expires_at,used_at FROM password_reset_tokens WHERE token_hash=?",(token_hash,)).fetchone()
-        if not row or row["used_at"] or row["expires_at"] < now():
-            return jsonify(error="invalid_or_expired_reset_token"),400
-        c.execute("UPDATE users SET password_hash=? WHERE id=?",
-                  (generate_password_hash(password),row["user_id"]))
-        c.execute("UPDATE password_reset_tokens SET used_at=? WHERE id=?",(now(),row["id"]))
-        c.execute("UPDATE password_reset_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL",
-                  (now(),row["user_id"]))
-    audit(row["user_id"],"password_reset","user",row["user_id"])
-    return jsonify(ok=True,message="رمز عبور با موفقیت تغییر کرد. دوباره وارد شو.")
-
 @app.post("/api/login")
 @rate_limit("login", 10, 900)
 def login():
@@ -544,8 +435,6 @@ def login():
         u=c.execute("SELECT * FROM users WHERE lower(email)=lower(?) OR lower(username)=lower(?)",(identifier,identifier)).fetchone()
         if not u or u["status"]!="active" or not check_password_hash(u["password_hash"],password):
             return jsonify(error="email_or_password_not_found"),401
-        if os.getenv("REQUIRE_EMAIL_VERIFICATION", "0") == "1" and not u["email_verified"]:
-            return jsonify(error="email_not_verified"),403
         c.execute("UPDATE users SET last_login=? WHERE id=?",(now(),u["id"]))
     session.clear(); session["uid"]=u["id"]; session.permanent=True
     audit(u["id"],"login","user",u["id"])
