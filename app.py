@@ -636,7 +636,7 @@ def create_game():
     title=clean_text(request.form.get("title"),120)
     category=clean_text(request.form.get("category"),30)
     description=clean_text(request.form.get("description"),5000)
-    try: price=max(0,int(request.form.get("price_irr","0")))
+    price=0  # GameZone release is free-only; paid pricing is disabled.
     except ValueError: return jsonify(error="invalid_price"),400
     f=request.files.get("file")
     if not title or category not in ("single","multi","mods","installer") or not f:
@@ -1004,9 +1004,6 @@ def download_game(gid):
     with db() as c:
         g=c.execute("SELECT * FROM games WHERE id=? AND status='published'",(gid,)).fetchone()
         if not g: return jsonify(error="not_found"),404
-        if g["price_irr"]>0:
-            paid=c.execute("SELECT 1 FROM purchases WHERE user_id=? AND game_id=? AND status='paid'",(u["id"],gid)).fetchone()
-            if not paid: return jsonify(error="purchase_required"),402
         if not g["file_name"]: return jsonify(error="file_unavailable"),404
         file_name=g["file_name"]; original=g["original_name"] or file_name
     audit(u["id"],"download","game",gid)
