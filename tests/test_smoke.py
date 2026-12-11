@@ -43,15 +43,15 @@ class GameZoneSmokeTests(unittest.TestCase):
         registration = self.client.post("/api/register", json={
             "username": "login-test-user",
             "email": "login-test@example.test",
-            "password": "ci-login-password-12345",
+            "password": "123456",
         }, headers={"X-CSRFToken": token})
         self.assertEqual(registration.status_code, 201, registration.get_json())
         self.client.post("/api/logout", headers={"X-CSRFToken": self.client.get("/api/csrf").get_json()["token"]})
 
         token = self.client.get("/api/csrf").get_json()["token"]
         login = self.client.post("/api/login", json={
-            "identifier": "login-test-user",
-            "password": "ci-login-password-12345",
+            "identifier": "login-test@example.test",
+            "password": "123456",
         }, headers={"X-CSRFToken": token})
         self.assertEqual(login.status_code, 200, login.get_json())
         self.assertEqual(login.get_json()["user"]["username"], "login-test-user")
