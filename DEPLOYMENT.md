@@ -1,27 +1,33 @@
 # GameZone deployment notes
 
+## Render Blueprint
+The repository includes `render.yaml`. In Render, choose **New + → Blueprint**, connect this repository, and apply the Blueprint. It runs Flask through Waitress, checks `/api/health`, and mounts a persistent disk at `/var/data` for SQLite and uploaded media.
+
+**Cost and persistence:** the Blueprint uses Render's paid Starter service and a 1 GB persistent disk. Render's free web service does not provide persistent local storage; SQLite databases and uploaded files must not be stored on an ephemeral filesystem for a live community site.
+
+## First owner account
+After the first deploy, open the service's Environment settings and copy the generated `OWNER_SETUP_CODE`. Use it once in the site's first-owner setup form. Choose your own strong password. Keep the Admin and Support invitation codes private.
+
+## Production settings
+- `APP_ENV=production`
+- `SECRET_KEY`: unique generated secret, 32+ characters
+- `OWNER_SETUP_CODE`: unique generated code, 12+ characters
+- `ROLE_CODE_ADMIN` and `ROLE_CODE_SUPPORT`: unique generated secrets, 32+ characters
+- `COOKIE_SECURE=1`
+- `DATA_DIR=/var/data`
+- `DATABASE_PATH=/var/data/gamezone.sqlite3`
+- `REQUIRE_EMAIL_VERIFICATION=0` until a real SMTP provider is configured
+- Set `PUBLIC_BASE_URL` to the final HTTPS URL after deployment.
+
+Without SMTP, email verification and password-reset emails cannot be delivered. Do not enable mandatory email verification until SMTP credentials are configured.
+
+## API and security
 - API contract: `GET /api/openapi.json`
 - Health: `GET /api/health`
 - Public games: `GET /api/games`
 - Public channels: `GET /api/channels`
-- SEO endpoints: `/robots.txt` and `/sitemap.xml` are generated from `PUBLIC_BASE_URL`.
-- Google verification: set `GOOGLE_SITE_VERIFICATION` to the content value from Search Console's HTML-tag method.
+- SEO endpoints: `/robots.txt` and `/sitemap.xml`
+- Browser write requests require the session cookie and `X-CSRFToken`.
+- Machine API keys are read-only and use `X-API-Key`.
 
-Browser write requests require the session cookie plus `X-CSRFToken`. Machine API keys are deliberately read-only and are passed in `X-API-Key`. They cannot access administration or perform writes.
-
-## Before public deployment
-
-1. Install dependencies from `requirements.txt` and run `python -m unittest discover -s tests -v`.
-2. Set unique secret values in the host's private environment settings. Never commit `.env`.
-3. Set `APP_ENV=production`, `COOKIE_SECURE=1`, a stable `SECRET_KEY` (32+ characters), `OWNER_SETUP_CODE` (12+ characters), and 32+ character Admin/Support invitation codes.
-4. Set `PUBLIC_BASE_URL` to the final HTTPS URL.
-5. Configure a real SMTP provider before setting `REQUIRE_EMAIL_VERIFICATION=1`. Without SMTP, disable mandatory email verification and understand that email verification/password recovery cannot deliver messages.
-6. Use durable storage for both the database and uploaded archives. This app currently uses SQLite and local private files; do not deploy it on an ephemeral filesystem and expect user data/uploads to persist.
-7. Payment integration must remain disabled until a real merchant account and end-to-end callback tests are configured.
-8. Add malware scanning and operational monitoring before accepting public uploads.
-
-## Free hosting warning
-
-Free hosting is suitable only for a limited preview. Render Free services sleep after 15 minutes without traffic, lose local files (including SQLite databases and uploads) on sleep/redeploy/restart, and its Free Postgres database expires after 30 days. Do not use Render Free with the current local SQLite/file-storage design for a live community site. Check the host's current limits before choosing it.
-
-The current package is a backend-backed beta, not a fully production-hardened public service. Full email delivery, durable external database/object storage, malware scanning, complete translations, real payments, and end-to-end hosted tests are not included.
+The current app is a backend-backed beta, not a fully production-hardened public service. External database/object storage, malware scanning, operational monitoring, real payment end-to-end testing, SMTP delivery, and complete translations still require additional work. Keep payments disabled until a real merchant account and callback tests are configured.

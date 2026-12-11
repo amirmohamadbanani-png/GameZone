@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: gamezone
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: waitress-serve --listen=0.0.0.0:$PORT app:app
+    healthCheckPath: /api/health
+    disk:
+      name: gamezone-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: OWNER_SETUP_CODE
+        generateValue: true
+      - key: ROLE_CODE_ADMIN
+        generateValue: true
+      - key: ROLE_CODE_SUPPORT
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: DATA_DIR
+        value: /var/data
+      - key: DATABASE_PATH
+        value: /var/data/gamezone.sqlite3
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "0"
+      - key: ZARINPAL_SANDBOX
+        value: "0"

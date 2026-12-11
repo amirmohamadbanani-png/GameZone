@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10101b"><title>GameZone | دنیای بازی و مود</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b13;--panel:#151523;--line:#292940;--purple:#a879ff;--cyan:#32d9ee;--muted:#a9a9bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#241542 0,transparent 42%),var(--bg);color:#f5f3ff;font-family:Tahoma,Arial,sans-serif}
+header{position:sticky;top:0;background:#0b0b13eF;border-bottom:1px solid var(--line);padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
+.logo{font-size:23px;font-weight:900;color:var(--cyan);letter-spacing:1px}.logo b{color:var(--purple)}
+nav{display:flex;gap:8px;flex-wrap:wrap}button,input,select,textarea{font:inherit}button{border:1px solid var(--line);background:#211c35;color:white;border-radius:10px;padding:10px 14px;cursor:pointer}button:hover{border-color:var(--cyan)}button.primary{background:linear-gradient(100deg,#7446c8,#187d91);border:0}
+main{width:min(1120px,92%);margin:28px auto}.hero{padding:42px 28px;border:1px solid #44336a;border-radius:22px;background:linear-gradient(120deg,#24183d,#111b2b);box-shadow:0 18px 60px #0005}
+h1{font-size:clamp(28px,5vw,48px);margin:0 0 12px}.hero p,.muted{color:var(--muted);line-height:1.9}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}
+.panel,.game{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}.panel h2{margin-top:0}.game h3{margin:0 0 8px;color:#d9c8ff}.game p{color:var(--muted);line-height:1.7}.tag{display:inline-block;color:var(--cyan);font-size:12px;margin:4px}
+input,select,textarea{width:100%;margin:7px 0;padding:12px;border-radius:9px;border:1px solid var(--line);background:#0d0d18;color:white}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}.hidden{display:none!important}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b8f4ff;background:#090912;padding:12px;border-radius:10px}
+section{scroll-margin-top:90px;margin-top:24px}.status{color:var(--cyan);font-size:13px;min-height:22px}
+footer{text-align:center;color:var(--muted);padding:30px}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.hero{padding:28px 18px}}
+</style></head>
+<body>
+<header><div class="logo">GAME<b>ZONE</b></div><nav><button onclick="scrollToId('games')">بازی‌ها</button><button onclick="scrollToId('account')">حساب کاربری</button><button onclick="scrollToId('owner')">مدیریت</button></nav><span id="who" class="muted">مهمان</span></header>
+<main>
+<div class="hero"><h1>بازی کن، کشف کن، به اشتراک بگذار</h1><p>مرکز بازی‌ها، مودها و جامعهٔ گیمرها. حساب بساز، بازی‌ها را ببین و محتوای خودت را منتشر کن.</p><div class="row"><button class="primary" onclick="scrollToId('games')">مشاهدهٔ بازی‌ها</button><button onclick="scrollToId('account')">ورود / ثبت‌نام</button></div><div id="health" class="status">در حال بررسی وضعیت سرویس…</div></div>
+<section id="games"><h2>بازی‌ها و مودها</h2><div id="gamesList" class="grid"><div class="panel">در حال بارگذاری…</div></div></section>
+<section id="account" class="grid">
+<div class="panel"><h2>ورود</h2><form id="login"><input name="email" type="email" placeholder="ایمیل" required><input name="password" type="password" placeholder="رمز عبور" required><button class="primary">ورود به حساب</button></form></div>
+<div class="panel"><h2>ساخت حساب</h2><form id="register"><input name="username" placeholder="نام کاربری" minlength="3" required><input name="email" type="email" placeholder="ایمیل" required><input name="password" type="password" minlength="12" placeholder="رمز حداقل ۱۲ کاراکتر" required><button class="primary">ثبت‌نام</button></form></div>
+<div class="panel"><h2>راه‌اندازی اولین مالک</h2><p class="muted">فقط یک‌بار و با کد محرمانهٔ OWNER_SETUP_CODE در تنظیمات Render.</p><form id="setup"><input name="code" placeholder="کد راه‌اندازی مالک" required><input name="email" type="email" placeholder="ایمیل مالک" required><input name="password" type="password" minlength="12" placeholder="رمز قوی حداقل ۱۲ کاراکتر" required><button>ایجاد حساب مالک</button></form></div>
+</section>
+<section id="upload" class="panel hidden"><h2>ارسال بازی یا مود</h2><form id="uploadForm"><input name="title" placeholder="نام بازی / مود" required><select name="category"><option value="single">تک‌نفره</option><option value="multi">چندنفره</option><option value="mods">مود</option><option value="installer">نصب‌کننده</option></select><textarea name="description" placeholder="توضیحات"></textarea><input name="price_irr" type="number" min="0" value="0" placeholder="قیمت به ریال"><input name="file" type="file" accept=".zip,.rar,.7z" required><button class="primary">ارسال برای بررسی</button></form></section>
+<section id="owner" class="panel hidden"><h2>پنل مدیریت</h2><div class="row"><button data-tab="users" onclick="loadAdmin('users')">کاربران</button><button data-tab="upload" onclick="loadAdmin('uploads')">آپلودها</button><button data-tab="reports" onclick="loadAdmin('reports')">گزارش‌ها</button><button data-tab="audit" onclick="loadAdmin('audit')">گزارش فعالیت</button><button data-tab="api" onclick="loadAdmin('api-keys')">کلیدهای API</button></div><pre id="adminData">برای مشاهدهٔ اطلاعات، یکی از بخش‌ها را انتخاب کن.</pre></section>
+<p id="message" class="status" role="status"></p>
+</main><footer>GameZone · ساخته‌شده برای جامعهٔ گیمرها</footer>
+<script>
+let csrf='';let currentUser=null;
+const $=s=>document.querySelector(s);
+function scrollToId(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
+async function api(url,opts={}){opts.headers={...(opts.headers||{})};if(csrf)opts.headers['X-CSRFToken']=csrf;const r=await fetch(url,opts);let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.message||d.error||('HTTP '+r.status));return d}
+function msg(t){$('#message').textContent=t}
+async function refresh(){csrf=(await api('/api/csrf')).token;const [h,s,g]=await Promise.all([api('/api/health'),api('/api/session'),api('/api/games')]);$('#health').textContent='سرویس فعال است · '+h.languages.length+' زبان تعریف‌شده';currentUser=s.user;$('#who').textContent=currentUser?(currentUser.username+' · '+currentUser.role):'مهمان';$('#gamesList').innerHTML=g.games.length?g.games.map(x=>'<article class="game"><h3>'+esc(x.title)+'</h3><span class="tag">'+esc(x.category)+'</span><p>'+esc(x.desc||'بدون توضیحات')+'</p><small>امتیاز: '+Number(x.rating||0).toFixed(1)+'</small></article>').join(''):'<div class="panel">هنوز بازی منتشرشده‌ای وجود ندارد.</div>';if(currentUser&&['owner','admin','support'].includes(currentUser.role))$('#upload').classList.remove('hidden');if(currentUser&&['owner','admin'].includes(currentUser.role))$('#owner').classList.remove('hidden')}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function formJson(form,url){const data=Object.fromEntries(new FormData(form));try{const d=await api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});msg(d.message||'عملیات با موفقیت انجام شد.');await refresh()}catch(e){msg(e.message)}}
+$('#login').onsubmit=e=>{e.preventDefault();formJson(e.target,'/api/login')};
+$('#register').onsubmit=e=>{e.preventDefault();formJson(e.target,'/api/register')};
+$('#setup').onsubmit=e=>{e.preventDefault();formJson(e.target,'/api/setup-owner')};
+$('#uploadForm').onsubmit=async e=>{e.preventDefault();try{const r=await api('/api/games',{method:'POST',body:new FormData(e.target)});msg('محتوا ارسال شد و در صورت نیاز منتظر تأیید مدیر می‌ماند.');e.target.reset();await refresh()}catch(err){msg(err.message)}};
+async function loadAdmin(kind){const paths={users:'/api/admin/users',uploads:'/api/admin/uploads',reports:'/api/admin/reports',audit:'/api/admin/audit','api-keys':'/api/admin/api-keys'};try{$('#adminData').textContent=JSON.stringify(await api(paths[kind]),null,2)}catch(e){$('#adminData').textContent=e.message}}
+refresh().catch(e=>{$('#health').textContent='خطا در اتصال: '+e.message;msg(e.message)});
+</script></body></html>
