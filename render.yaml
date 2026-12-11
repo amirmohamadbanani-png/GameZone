@@ -28,6 +28,6 @@ services:
       - key: DATABASE_PATH
         value: /var/data/gamezone.sqlite3
       - key: REQUIRE_EMAIL_VERIFICATION
-        value: "0"
+        value: "1"
       - key: ZARINPAL_SANDBOX
         value: "0"
