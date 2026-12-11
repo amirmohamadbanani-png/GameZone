@@ -538,10 +538,10 @@ def confirm_password_reset():
 @rate_limit("login", 10, 900)
 def login():
     d=request.get_json(silent=True) or {}
-    email=clean_text(d.get("email"),254).lower()
+    identifier=clean_text(d.get("identifier") or d.get("email") or d.get("username"),254).strip()
     password=str(d.get("password") or "")
     with db() as c:
-        u=c.execute("SELECT * FROM users WHERE email=?",(email,)).fetchone()
+        u=c.execute("SELECT * FROM users WHERE lower(email)=lower(?) OR lower(username)=lower(?)",(identifier,identifier)).fetchone()
         if not u or u["status"]!="active" or not check_password_hash(u["password_hash"],password):
             return jsonify(error="email_or_password_not_found"),401
         if os.getenv("REQUIRE_EMAIL_VERIFICATION", "0") == "1" and not u["email_verified"]:
