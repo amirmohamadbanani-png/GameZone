@@ -637,7 +637,6 @@ def create_game():
     category=clean_text(request.form.get("category"),30)
     description=clean_text(request.form.get("description"),5000)
     price=0  # GameZone release is free-only; paid pricing is disabled.
-    except ValueError: return jsonify(error="invalid_price"),400
     f=request.files.get("file")
     if not title or category not in ("single","multi","mods","installer") or not f:
         return jsonify(error="missing_fields"),400
