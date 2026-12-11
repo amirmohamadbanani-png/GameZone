@@ -1016,71 +1016,14 @@ def download_game(gid):
 @app.post("/api/purchases")
 @login_required
 def create_purchase():
-    """Create a real Zarinpal payment request; requires server-side merchant credentials."""
-    d=request.get_json(silent=True) or {}
-    try: gid=int(d.get("game_id"))
-    except Exception: return jsonify(error="invalid_game"),400
-    merchant=os.getenv("ZARINPAL_MERCHANT_ID", "").strip()
-    if not merchant:
-        return jsonify(error="payment_provider_not_configured",
-                       message="برای فعال شدن پرداخت، ZARINPAL_MERCHANT_ID معتبر را در تنظیمات محرمانه سرور قرار بده."),503
-    u=current_user()
-    with db() as c:
-        g=c.execute("SELECT id,title,price_irr FROM games WHERE id=? AND status='published'",(gid,)).fetchone()
-        if not g: return jsonify(error="not_found"),404
-        if g["price_irr"]<=0: return jsonify(error="free_item_use_download"),400
-        cur=c.execute("INSERT INTO purchases(user_id,game_id,amount_irr,status,created_at) VALUES(?,?,?,'pending',?)",
-                      (u["id"],gid,g["price_irr"],now()))
-        purchase_id=cur.lastrowid
-    payload={"merchant_id":merchant,"amount":int(g["price_irr"]),
-             "callback_url":f"{public_base_url()}/api/payments/zarinpal/callback?purchase_id={purchase_id}",
-             "description":f"GameZone purchase #{purchase_id}: {g['title']}",
-             "metadata":{"email":u["email"],"mobile":""}}
-    try:
-        resp=requests.post(zarinpal_base()+"/request.json",json=payload,timeout=20)
-        data=resp.json().get("data",{})
-        if resp.ok and data.get("code") in (100, "100") and data.get("authority"):
-            authority=data["authority"]
-            with db() as c: c.execute("UPDATE purchases SET provider_ref=? WHERE id=?",(authority,purchase_id))
-            pay_base="https://sandbox.zarinpal.com/pg/StartPay/" if os.getenv("ZARINPAL_SANDBOX", "0")=="1" else "https://www.zarinpal.com/pg/StartPay/"
-            audit(u["id"],"payment_started","purchase",purchase_id,"zarinpal")
-            return jsonify(ok=True,purchase_id=purchase_id,authority=authority,payment_url=pay_base+authority),201
-        app.logger.error("Zarinpal request rejected: %s",resp.text[:1000])
-    except requests.RequestException:
-        app.logger.exception("Zarinpal request failed")
-    with db() as c: c.execute("UPDATE purchases SET status='failed' WHERE id=?",(purchase_id,))
-    return jsonify(error="payment_request_failed",message="درخواست پرداخت از درگاه پذیرفته نشد؛ بعداً دوباره تلاش کن."),502
+    """Paid purchases are intentionally disabled in this release."""
+    return jsonify(error="payments_disabled",
+                   message="خرید پولی در GameZone غیرفعال است؛ فقط محتوای رایگان قابل دانلود است."),410
 
 @app.get("/api/payments/zarinpal/callback")
 def zarinpal_callback():
-    """Verify gateway callback server-to-server; browser return alone never marks a purchase paid."""
-    purchase_id=request.args.get("purchase_id", type=int)
-    authority=request.args.get("Authority", "")
-    status=request.args.get("Status", "")
-    merchant=os.getenv("ZARINPAL_MERCHANT_ID", "").strip()
-    if not purchase_id or not authority or status != "OK" or not merchant:
-        return jsonify(error="payment_not_completed"),400
-    with db() as c:
-        purchase=c.execute("SELECT id,user_id,game_id,amount_irr,status,provider_ref FROM purchases WHERE id=?",(purchase_id,)).fetchone()
-        if not purchase or purchase["status"] != "pending" or not hmac.compare_digest(purchase["provider_ref"] or "",authority):
-            return jsonify(error="invalid_payment_reference"),400
-    try:
-        resp=requests.post(zarinpal_base()+"/verify.json",json={"merchant_id":merchant,"amount":int(purchase["amount_irr"]),"authority":authority},timeout=20)
-        data=resp.json().get("data",{})
-        if resp.ok and data.get("code") in (100,101,"100","101"):
-            with db() as c:
-                c.execute("UPDATE purchases SET status='paid' WHERE id=? AND status='pending'",(purchase_id,))
-            audit(purchase["user_id"],"payment_verified","purchase",purchase_id,"zarinpal")
-            with db() as c:
-                purchased_game=c.execute("SELECT title FROM games WHERE id=?",(purchase["game_id"],)).fetchone()
-            record_user_history(purchase["user_id"],"purchase",purchase["game_id"],
-                                purchased_game["title"] if purchased_game else "",f"purchase #{purchase_id}")
-            return jsonify(ok=True,paid=True,purchase_id=purchase_id,ref_id=data.get("ref_id"))
-        app.logger.warning("Zarinpal verification unsuccessful: %s",resp.text[:1000])
-    except requests.RequestException:
-        app.logger.exception("Zarinpal verification failed")
-    with db() as c: c.execute("UPDATE purchases SET status='failed' WHERE id=? AND status='pending'",(purchase_id,))
-    return jsonify(error="payment_verification_failed"),402
+    """Payment callbacks are disabled together with paid purchases."""
+    return jsonify(error="payments_disabled"),410
 
 @app.get("/api/integrations/me")
 @login_required
