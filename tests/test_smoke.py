@@ -84,12 +84,20 @@ class GameZoneSmokeTests(unittest.TestCase):
         })
         self.assertEqual(user.status_code, 201, user.get_json())
         user_id = user.get_json()["user"]["id"]
+        # Registration signs the new account in, so restore the Owner session
+        # before exercising protected management endpoints.
+        login = self._post("/api/login", json={
+            "identifier": "owner-management@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(login.status_code, 200, login.get_json())
+        self.assertEqual(login.get_json()["user"]["role"], "owner")
         self.assertEqual(self.client.get("/api/admin/users").status_code, 200)
         changed = self.client.patch(f"/api/admin/users/{user_id}",
             json={"status": "disabled"},
             headers={"X-CSRFToken": self._csrf()})
         self.assertEqual(changed.status_code, 200, changed.get_json())
-        self.assertEqual(self.client.get("/api/session").get_json()["user"]["role"], "user")
+        self.assertEqual(self.client.get("/api/session").get_json()["user"]["role"], "owner")
         self.assertEqual(self.client.get("/api/admin/audit").status_code, 200)
 
     def test_chat_filter_and_comment_report_moderation(self):
