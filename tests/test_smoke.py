@@ -252,8 +252,15 @@ class GameZoneSmokeTests(unittest.TestCase):
         contract = self.client.get("/api/openapi.json").get_json()
         purchase = contract["paths"]["/api/purchases"]["post"]
         self.assertEqual(purchase["responses"], {"410": {"description": "Payments disabled"}})
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "payment-disabled-owner@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
         response = self._post("/api/purchases", json={})
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 410, response.get_json())
+        self.assertEqual(response.get_json()["error"], "payments_disabled")
 
     def test_empty_upload_is_rejected_without_leaving_a_file(self):
         owner = self._post("/api/setup-owner", json={
