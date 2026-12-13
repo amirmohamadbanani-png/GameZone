@@ -358,7 +358,7 @@ def openapi_document():
         "/api/channels/{slug}/messages":{"get":{"summary":"Read channel messages","parameters":[{"name":"slug","in":"path","required":True,"schema":{"type":"string"}}],"responses":{"200":{"description":"Messages"}}}},
         "/api/register":{"post":{"summary":"Register a user","responses":{"201":{"description":"Created"},"400":{"description":"Invalid input"},"429":{"description":"Rate limited"}}}},
         "/api/login":{"post":{"summary":"Sign in","responses":{"200":{"description":"Signed in"},"401":{"description":"Invalid credentials"},"429":{"description":"Rate limited"}}}},
-        "/api/purchases":{"post":{"summary":"Create payment request (requires configured provider)","responses":{"201":{"description":"Payment URL"},"503":{"description":"Provider not configured"}}}},
+        "/api/purchases":{"post":{"summary":"Paid purchases are disabled in this release","responses":{"410":{"description":"Payments disabled"}}}},
         "/api/integrations/me":{"get":{"summary":"Identify the API-key owner","security":[{"apiKey":[]}],"responses":{"200":{"description":"Authenticated integration identity"},"401":{"description":"Invalid API key"}}}},
         "/api/openapi.json":{"get":{"summary":"OpenAPI document","responses":{"200":{"description":"OpenAPI JSON"}}}}
       }
@@ -930,9 +930,8 @@ def integrations_me():
 def integrations_status():
     """Public capability status; never reveals credentials or secret values."""
     return jsonify(api={"version":"1.0","base_path":"/api","auth":"session-cookie+CSRF"},
-                   payment={"provider":"zarinpal" if os.getenv("ZARINPAL_MERCHANT_ID") else None,
-                            "configured":bool(os.getenv("ZARINPAL_MERCHANT_ID")),
-                            "sandbox":os.getenv("ZARINPAL_SANDBOX","0")=="1"})
+                   payment={"enabled":False, "provider":None, "configured":False,
+                            "sandbox":False, "reason":"payments_disabled_in_this_release"})
 
 @app.errorhandler(413)
 def too_large(_): return jsonify(error="file_too_large"),413
