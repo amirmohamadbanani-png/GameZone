@@ -122,9 +122,9 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(login.status_code, 200, login.get_json())
         reports = self.client.get("/api/admin/reports")
         self.assertEqual(reports.status_code, 200, reports.get_json())
-        self.assertTrue(any(x["id"] == report.get_json().get("id", -1)
-                            for x in reports.get_json()["reports"]))
-        reviewed = self.client.patch(f"/api/admin/reports/{report.get_json()['id']}",
+        self.assertEqual(len(reports.get_json()["reports"]), 1)
+        report_id = reports.get_json()["reports"][0]["id"]
+        reviewed = self.client.patch(f"/api/admin/reports/{report_id}",
             json={"status": "reviewed"},
             headers={"X-CSRFToken": self._csrf()})
         self.assertEqual(reviewed.status_code, 200, reviewed.get_json())
