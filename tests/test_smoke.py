@@ -18,6 +18,7 @@ os.environ.update({
     "COOKIE_SECURE": "0",
     "REQUIRE_EMAIL_VERIFICATION": "0",
     "PUBLIC_BASE_URL": "https://gamezone-ozva.onrender.com",
+    "GOOGLE_SITE_VERIFICATION": "ci-google-verification-token",
 })
 
 import app
