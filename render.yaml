@@ -1,10 +1,10 @@
 services:
   - type: web
-    name: gamezone
+    name: GameZone
     runtime: python
     plan: starter
     buildCommand: pip install -r requirements.txt
-    startCommand: waitress-serve --listen=0.0.0.0:$PORT app:app
+    startCommand: waitress-serve --listen=0.0.0.0:$PORT wsgi:app
     healthCheckPath: /api/health
     disk:
       name: gamezone-data
