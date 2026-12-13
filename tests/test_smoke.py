@@ -57,6 +57,78 @@ class GameZoneSmokeTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 403)
 
+    def _csrf(self):
+        return self.client.get("/api/csrf").get_json()["token"]
+
+    def _post(self, path, **kwargs):
+        kwargs.setdefault("headers", {})["X-CSRFToken"] = self._csrf()
+        return self.client.post(path, **kwargs)
+
+    def test_owner_user_management_and_audit(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner-management@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        user = self._post("/api/register", json={
+            "username": "managed-user", "email": "managed@example.test",
+            "password": "123456",
+        })
+        self.assertEqual(user.status_code, 201, user.get_json())
+        user_id = user.get_json()["user"]["id"]
+        self.assertEqual(self.client.get("/api/admin/users").status_code, 200)
+        changed = self.client.patch(f"/api/admin/users/{user_id}",
+            json={"status": "disabled"},
+            headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(changed.status_code, 200, changed.get_json())
+        self.assertEqual(self.client.get("/api/session").get_json()["user"]["role"], "user")
+        self.assertEqual(self.client.get("/api/admin/audit").status_code, 200)
+
+    def test_chat_filter_and_comment_report_moderation(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner-moderation@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        upload = self._post("/api/games", data={
+            "title": "Moderation Test", "category": "single",
+            "file": (__import__("io").BytesIO(b"moderation-test"), "moderation.zip"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(upload.status_code, 201, upload.get_json())
+        game_id = upload.get_json()["id"]
+        self._post("/api/logout")
+        user = self._post("/api/register", json={
+            "username": "reporting-user", "email": "reporter@example.test",
+            "password": "123456",
+        })
+        self.assertEqual(user.status_code, 201, user.get_json())
+        comment = self._post(f"/api/games/{game_id}/comments",
+            json={"body": "Please review this comment", "rating": 5})
+        self.assertEqual(comment.status_code, 201, comment.get_json())
+        comment_id = comment.get_json()["id"]
+        report = self._post(f"/api/comments/{comment_id}/report",
+            json={"reason": "Needs moderator review"})
+        self.assertEqual(report.status_code, 201, report.get_json())
+        message = self._post("/api/channels/iran/messages",
+            json={"body": "Hello GameZone community"})
+        self.assertEqual(message.status_code, 201, message.get_json())
+        self._post("/api/logout")
+        login = self._post("/api/login", json={
+            "identifier": "owner-moderation@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(login.status_code, 200, login.get_json())
+        reports = self.client.get("/api/admin/reports")
+        self.assertEqual(reports.status_code, 200, reports.get_json())
+        self.assertTrue(any(x["id"] == report.get_json().get("id", -1)
+                            for x in reports.get_json()["reports"]))
+        reviewed = self.client.patch(f"/api/admin/reports/{report.get_json()['id']}",
+            json={"status": "reviewed"},
+            headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(reviewed.status_code, 200, reviewed.get_json())
+
     def test_csrf_token_is_available(self):
         response = self.client.get("/api/csrf")
         self.assertEqual(response.status_code, 200)
