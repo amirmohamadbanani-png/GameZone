@@ -2,14 +2,11 @@ services:
   - type: web
     name: GameZone
     runtime: python
-    plan: starter
+    # Free instances have ephemeral storage; user uploads and SQLite data won't survive restarts.
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: waitress-serve --listen=0.0.0.0:$PORT wsgi:app
     healthCheckPath: /api/health
-    disk:
-      name: gamezone-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production
@@ -23,10 +20,6 @@ services:
         generateValue: true
       - key: COOKIE_SECURE
         value: "1"
-      - key: DATA_DIR
-        value: /var/data
-      - key: DATABASE_PATH
-        value: /var/data/gamezone.sqlite3
       - key: REQUIRE_EMAIL_VERIFICATION
         value: "0"
       - key: ZARINPAL_SANDBOX
