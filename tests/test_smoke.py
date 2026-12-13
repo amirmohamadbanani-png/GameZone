@@ -33,6 +33,30 @@ class GameZoneSmokeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 
+    def test_language_selector_has_30_supported_languages(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        page = response.get_data(as_text=True)
+        for code in ("fa", "en", "ar", "pt-BR", "th"):
+            self.assertIn(f'<option value="{code}">', page)
+        self.assertEqual(len(app.LANGUAGES), 30)
+        self.assertIn('pt-BR:[', page)
+
+    def test_admin_routes_require_authentication(self):
+        for path in ("/api/admin/users", "/api/admin/uploads",
+                     "/api/admin/reports", "/api/admin/audit"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 401)
+
+    def test_write_requests_require_csrf(self):
+        response = self.client.post("/api/register", json={
+            "username": "csrf-user",
+            "email": "csrf-user@example.test",
+            "password": "123456",
+        })
+        self.assertEqual(response.status_code, 403)
+
     def test_csrf_token_is_available(self):
         response = self.client.get("/api/csrf")
         self.assertEqual(response.status_code, 200)
