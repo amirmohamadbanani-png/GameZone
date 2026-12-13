@@ -17,6 +17,7 @@ os.environ.update({
     "ROLE_CODE_SUPPORT": "ci-support-role-code-" * 2,
     "COOKIE_SECURE": "0",
     "REQUIRE_EMAIL_VERIFICATION": "0",
+    "PUBLIC_BASE_URL": "https://gamezone-ozva.onrender.com",
 })
 
 import app
