@@ -381,8 +381,8 @@ def register():
     username=clean_text(d.get("username"),40)
     email=clean_text(d.get("email"),254).lower()
     password=str(d.get("password") or "")
-    if len(username)<3 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email) or not re.fullmatch(r"[0-9]{6}",password):
-        return jsonify(error="invalid_registration", message="نام کاربری، ایمیل معتبر و رمز عددی دقیقاً ۶ رقمی لازم است."),400
+    if len(username)<3 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email) or len(password)<12:
+        return jsonify(error="invalid_registration", message="نام کاربری، ایمیل معتبر و رمز عبور حداقل ۱۲ کاراکتری لازم است."),400
     try:
         with db() as c:
             if c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE",(username,)).fetchone():
