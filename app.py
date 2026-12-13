@@ -707,7 +707,7 @@ def list_channels():
 
 @app.get("/api/channel-media/<filename>")
 def channel_media(filename):
-    if not re.fullmatch(r"[a-f0-9]{32}\\.(png|jpg|jpeg|webp|gif)", filename):
+    if not re.fullmatch(r"[a-f0-9]{32}\.(png|jpg|jpeg|webp|gif)", filename):
         return jsonify(error="not_found"),404
     return send_from_directory(UPLOAD_DIR,filename,conditional=True)
 
