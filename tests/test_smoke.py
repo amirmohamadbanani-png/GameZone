@@ -244,6 +244,17 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(login.status_code, 200, login.get_json())
         self.assertEqual(login.get_json()["user"]["username"], "login-test-user")
 
+    def test_paid_purchases_are_explicitly_disabled(self):
+        status = self.client.get("/api/integrations/status").get_json()
+        self.assertFalse(status["payment"]["enabled"])
+        self.assertFalse(status["payment"]["configured"])
+        self.assertEqual(status["payment"]["reason"], "payments_disabled_in_this_release")
+        contract = self.client.get("/api/openapi.json").get_json()
+        purchase = contract["paths"]["/api/purchases"]["post"]
+        self.assertEqual(purchase["responses"], {"410": {"description": "Payments disabled"}})
+        response = self._post("/api/purchases", json={})
+        self.assertEqual(response.status_code, 401)
+
     def test_empty_upload_is_rejected_without_leaving_a_file(self):
         owner = self._post("/api/setup-owner", json={
             "code": os.environ["OWNER_SETUP_CODE"],
