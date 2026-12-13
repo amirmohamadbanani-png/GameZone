@@ -244,6 +244,21 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(login.status_code, 200, login.get_json())
         self.assertEqual(login.get_json()["user"]["username"], "login-test-user")
 
+    def test_empty_upload_is_rejected_without_leaving_a_file(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "empty-upload-owner@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        response = self._post("/api/games", data={
+            "title": "Empty Upload", "category": "single",
+            "file": (__import__("io").BytesIO(b""), "empty.zip"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(response.status_code, 400, response.get_json())
+        self.assertEqual(response.get_json()["error"], "empty_file")
+        self.assertEqual(list(app.UPLOAD_DIR.iterdir()), [])
+
     def test_upload_and_free_download_round_trip(self):
         token = self.client.get("/api/csrf").get_json()["token"]
         headers = {"X-CSRFToken": token}
