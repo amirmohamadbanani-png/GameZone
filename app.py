@@ -119,7 +119,16 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS channels(
           id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
-          language TEXT NOT NULL DEFAULT 'en', country TEXT DEFAULT '', is_public INTEGER DEFAULT 1
+          language TEXT NOT NULL DEFAULT 'en', country TEXT DEFAULT '', is_public INTEGER DEFAULT 1,
+          image_file TEXT, created_by INTEGER,
+          FOREIGN KEY(created_by) REFERENCES users(id)
+        );
+        CREATE TABLE IF NOT EXISTS channel_members(
+          channel_id INTEGER NOT NULL, user_id INTEGER NOT NULL, added_by INTEGER,
+          created_at TEXT NOT NULL, PRIMARY KEY(channel_id,user_id),
+          FOREIGN KEY(channel_id) REFERENCES channels(id) ON DELETE CASCADE,
+          FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY(added_by) REFERENCES users(id)
         );
         CREATE TABLE IF NOT EXISTS messages(
           id INTEGER PRIMARY KEY, channel_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
@@ -182,6 +191,12 @@ def init_db():
           FOREIGN KEY(reporter_id) REFERENCES users(id) ON DELETE CASCADE
         );
         """)
+        # Migrate existing channel tables without losing their current records.
+        channel_columns = {row["name"] for row in c.execute("PRAGMA table_info(channels)").fetchall()}
+        if "image_file" not in channel_columns:
+            c.execute("ALTER TABLE channels ADD COLUMN image_file TEXT")
+        if "created_by" not in channel_columns:
+            c.execute("ALTER TABLE channels ADD COLUMN created_by INTEGER")
         # Migrate accounts from the retired staff role to regular users.
         c.execute("UPDATE users SET role='user' WHERE role='maven'")
         if c.execute("SELECT COUNT(*) FROM channels").fetchone()[0] == 0:
@@ -669,16 +684,136 @@ def clear_user_history():
     return jsonify(ok=True, cleared=True)
 
 
+def _channel_access(channel, user):
+    if channel["is_public"]:
+        return True
+    if not user:
+        return False
+    if user["role"] in ("owner", "admin"):
+        return True
+    with db() as c:
+        return c.execute("SELECT 1 FROM channel_members WHERE channel_id=? AND user_id=?",
+                         (channel["id"], user["id"])).fetchone() is not None
+
 @app.get("/api/channels")
 def list_channels():
-    with db() as c: rows=c.execute("SELECT id,slug,name,language,country,is_public FROM channels ORDER BY name").fetchall()
+    user=current_user()
+    with db() as c:
+        rows=c.execute("SELECT id,slug,name,language,country,is_public,image_file FROM channels ORDER BY name").fetchall()
+        allowed=[dict(r) for r in rows if r["is_public"] or (user and (user["role"] in ("owner","admin") or c.execute("SELECT 1 FROM channel_members WHERE channel_id=? AND user_id=?",(r["id"],user["id"])).fetchone()))]
+    for row in allowed:
+        row["image_url"]="/api/channel-media/"+row["image_file"] if row.get("image_file") else None
+    return jsonify(channels=allowed)
+
+@app.get("/api/channel-media/<filename>")
+def channel_media(filename):
+    if not re.fullmatch(r"[a-f0-9]{32}\\.(png|jpg|jpeg|webp|gif)", filename):
+        return jsonify(error="not_found"),404
+    return send_from_directory(UPLOAD_DIR,filename,conditional=True)
+
+@app.get("/api/admin/channels")
+@roles("owner","admin")
+def admin_channels():
+    with db() as c:
+        rows=c.execute("""SELECT ch.id,ch.slug,ch.name,ch.language,ch.country,ch.is_public,ch.image_file,
+          COUNT(cm.user_id) AS member_count FROM channels ch LEFT JOIN channel_members cm ON cm.channel_id=ch.id
+          GROUP BY ch.id ORDER BY ch.name""").fetchall()
     return jsonify(channels=[dict(r) for r in rows])
+
+@app.post("/api/admin/channels")
+@roles("owner","admin")
+def create_channel():
+    name=clean_text(request.form.get("name"),60)
+    language=clean_text(request.form.get("language") or "fa",12)
+    country=clean_text(request.form.get("country"),8).upper()
+    is_public=1 if request.form.get("is_public","1")=="1" else 0
+    if len(name)<2 or language not in LANGUAGES:
+        return jsonify(error="invalid_channel_details"),400
+    slug=re.sub(r"[^a-z0-9_-]+","-",name.casefold()).strip("-")
+    if not slug:
+        slug="channel-"+secrets.token_hex(4)
+    with db() as c:
+        base=slug; suffix=2
+        while c.execute("SELECT 1 FROM channels WHERE slug=?",(slug,)).fetchone():
+            slug=f"{base}-{suffix}"; suffix+=1
+    image_file=None
+    f=request.files.get("image")
+    if f and f.filename:
+        ext=Path(secure_filename(f.filename)).suffix.lower()
+        if ext not in (".png",".jpg",".jpeg",".webp",".gif"):
+            return jsonify(error="unsupported_image_type"),415
+        data=f.read(3*1024*1024+1)
+        if not data or len(data)>3*1024*1024:
+            return jsonify(error="channel_image_too_large"),413
+        image_file=secrets.token_hex(16)+ext
+        (UPLOAD_DIR/image_file).write_bytes(data)
+    actor=current_user()
+    try:
+        with db() as c:
+            cur=c.execute("INSERT INTO channels(slug,name,language,country,is_public,image_file,created_by) VALUES(?,?,?,?,?,?,?)",
+                          (slug,name,language,country,is_public,image_file,actor["id"]))
+            channel_id=cur.lastrowid
+            c.execute("INSERT OR IGNORE INTO channel_members(channel_id,user_id,added_by,created_at) VALUES(?,?,?,?)",
+                      (channel_id,actor["id"],actor["id"],now()))
+    except Exception:
+        if image_file: (UPLOAD_DIR/image_file).unlink(missing_ok=True)
+        raise
+    audit(actor["id"],"create_channel","channel",channel_id,name)
+    return jsonify(id=channel_id,slug=slug),201
+
+@app.get("/api/admin/channels/<int:channel_id>/members")
+@roles("owner","admin")
+def channel_members(channel_id):
+    with db() as c:
+        if not c.execute("SELECT 1 FROM channels WHERE id=?",(channel_id,)).fetchone():
+            return jsonify(error="not_found"),404
+        rows=c.execute("""SELECT u.id,u.username,u.role,cm.created_at FROM channel_members cm
+          JOIN users u ON u.id=cm.user_id WHERE cm.channel_id=? ORDER BY u.username""",(channel_id,)).fetchall()
+    return jsonify(members=[dict(r) for r in rows])
+
+@app.post("/api/admin/channels/<int:channel_id>/members")
+@roles("owner","admin")
+def add_channel_member(channel_id):
+    d=request.get_json(silent=True) or {}; username=clean_text(d.get("username"),40)
+    actor=current_user()
+    with db() as c:
+        if not c.execute("SELECT 1 FROM channels WHERE id=?",(channel_id,)).fetchone():
+            return jsonify(error="not_found"),404
+        target=c.execute("SELECT id FROM users WHERE username=? COLLATE NOCASE AND status='active'",(username,)).fetchone()
+        if not target: return jsonify(error="user_not_found"),404
+        c.execute("INSERT OR IGNORE INTO channel_members(channel_id,user_id,added_by,created_at) VALUES(?,?,?,?)",
+                  (channel_id,target["id"],actor["id"],now()))
+    audit(actor["id"],"add_channel_member","channel",channel_id,username)
+    return jsonify(ok=True),201
+
+@app.delete("/api/admin/channels/<int:channel_id>/members/<int:user_id>")
+@roles("owner","admin")
+def remove_channel_member(channel_id,user_id):
+    with db() as c:
+        cur=c.execute("DELETE FROM channel_members WHERE channel_id=? AND user_id=?",(channel_id,user_id))
+        if not cur.rowcount: return jsonify(error="not_found"),404
+    audit(session["uid"],"remove_channel_member","channel",channel_id,str(user_id))
+    return jsonify(ok=True)
+
+@app.delete("/api/admin/channels/<int:channel_id>")
+@roles("owner","admin")
+def delete_channel(channel_id):
+    with db() as c:
+        ch=c.execute("SELECT image_file FROM channels WHERE id=?",(channel_id,)).fetchone()
+        if not ch: return jsonify(error="not_found"),404
+        c.execute("DELETE FROM messages WHERE channel_id=?",(channel_id,))
+        c.execute("DELETE FROM channel_members WHERE channel_id=?",(channel_id,))
+        c.execute("DELETE FROM channels WHERE id=?",(channel_id,))
+    if ch["image_file"]: (UPLOAD_DIR/ch["image_file"]).unlink(missing_ok=True)
+    audit(session["uid"],"delete_channel","channel",channel_id)
+    return jsonify(ok=True)
 
 @app.get("/api/channels/<slug>/messages")
 def channel_messages(slug):
     with db() as c:
         ch=c.execute("SELECT * FROM channels WHERE slug=?",(slug,)).fetchone()
         if not ch: return jsonify(error="not_found"),404
+        if not _channel_access(ch,current_user()): return jsonify(error="channel_membership_required"),403
         rows=c.execute("""SELECT m.id,m.body,m.created_at,u.username,u.role FROM messages m
         JOIN users u ON u.id=m.user_id WHERE m.channel_id=? ORDER BY m.id DESC LIMIT 100""",(ch["id"],)).fetchall()
     return jsonify(messages=[dict(r) for r in reversed(rows)])
@@ -692,8 +827,9 @@ def send_message(slug):
     if not body: return jsonify(error="empty_message"),400
     if filtered_message(body): return jsonify(error="message_blocked"),422
     with db() as c:
-        ch=c.execute("SELECT id FROM channels WHERE slug=?",(slug,)).fetchone()
+        ch=c.execute("SELECT * FROM channels WHERE slug=?",(slug,)).fetchone()
         if not ch: return jsonify(error="not_found"),404
+        if not _channel_access(ch,u): return jsonify(error="channel_membership_required"),403
         cur=c.execute("INSERT INTO messages(channel_id,user_id,body,created_at) VALUES(?,?,?,?)",(ch["id"],u["id"],body,now()))
     return jsonify(id=cur.lastrowid,role=u["role"]),201
 
