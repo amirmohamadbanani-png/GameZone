@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10101b">
+<meta name="description" content="GameZone؛ پلتفرم بازی‌ها، مودها و جامعه گیمرها. بازی‌ها را کشف کن، محتوای خودت را منتشر کن و با بازیکنان گفتگو کن.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{{ canonical_url|e }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GameZone">
+<meta property="og:title" content="GameZone | دنیای بازی و مود">
+<meta property="og:description" content="بازی‌ها، مودها و جامعه گیمرها در یک جا.">
+<meta property="og:url" content="{{ canonical_url|e }}">
+<meta name="twitter:card" content="summary">
 {% if google_verification %}<meta name="google-site-verification" content="{{ google_verification|e }}">{% endif %}
 <title>GameZone | دنیای بازی و مود</title>
 <style>
@@ -28,7 +37,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
 <section id="gameDetail" class="panel hidden" aria-live="polite"></section>
  <section id="account" class="grid">
 <div class="panel"><h2 data-t="loginTitle">ورود</h2><form id="login"><input name="identifier" type="text" autocomplete="username" placeholder="ایمیل" data-ph="email" required><input name="password" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" data-ph="password" required><button class="primary" data-t="loginBtn">ورود به حساب</button></form></div>
-<div class="panel"><h2 data-t="registerTitle">ساخت حساب</h2><form id="register"><input name="username" placeholder="نام کاربری" data-ph="username" minlength="3" required><input name="email" type="email" placeholder="ایمیل" data-ph="email" required><input name="password" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="رمز عددی ۶ رقمی" data-ph="password" required><button class="primary" data-t="registerBtn">ثبت‌نام</button></form></div>
+<div class="panel"><h2 data-t="registerTitle">ساخت حساب</h2><form id="register"><input name="username" placeholder="نام کاربری" data-ph="username" minlength="3" required><input name="email" type="email" placeholder="ایمیل" data-ph="email" required><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="رمز عبور حداقل ۱۲ کاراکتر" data-ph="password" required><button class="primary" data-t="registerBtn">ثبت‌نام</button></form></div>
 <div class="panel"><h2>راه‌اندازی اولین مالک</h2><p class="muted">فقط یک‌بار و با کد محرمانهٔ OWNER_SETUP_CODE در تنظیمات Render.</p><form id="setup"><input name="code" placeholder="کد راه‌اندازی مالک" required><input name="email" type="email" placeholder="ایمیل مالک" required><input name="password" type="password" minlength="14" placeholder="رمز قوی حداقل ۱۴ کاراکتر" required><button>ایجاد حساب مالک</button></form></div>
 </section>
 <section id="community" class="grid"><div class="panel"><h2>گفت‌وگوی جامعه</h2><div class="row"><select id="chatChannel" aria-label="کانال گفتگو"></select><button type="button" onclick="loadChat()">به‌روزرسانی</button></div><div id="chatMessages" style="max-height:300px;overflow:auto" class="muted">برای دیدن پیام‌ها کانال را انتخاب کن.</div><form id="chatForm"><input name="body" maxlength="1000" placeholder="پیام خود را بنویسید" required><button class="primary">ارسال پیام</button></form></div></section>
