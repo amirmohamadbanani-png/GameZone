@@ -417,7 +417,7 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(created.status_code, 201, created.get_json())
         channel_id = created.get_json()["id"]
         slug = created.get_json()["slug"]
-        channel = self.client.get("/api/admin/channels").get_json()["channels"][0]
+        channel = next(x for x in self.client.get("/api/admin/channels").get_json()["channels"] if x["name"] == "Private Test Room")
         self.assertEqual(channel["name"], "Private Test Room")
         self.assertEqual(channel["member_count"], 1)
         image_name = channel["image_file"]
