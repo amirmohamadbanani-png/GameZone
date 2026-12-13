@@ -42,6 +42,16 @@ class GameZoneSmokeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 
+    def test_health_reports_owner_setup_state(self):
+        self.assertFalse(self.client.get("/api/health").get_json()["owner_exists"])
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "health-owner@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        self.assertTrue(self.client.get("/api/health").get_json()["owner_exists"])
+
     def test_language_selector_has_30_supported_languages(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
