@@ -15,34 +15,34 @@
 {% if google_verification %}<meta name="google-site-verification" content="{{ google_verification|e }}">{% endif %}
 <title>GameZone | دنیای بازی و مود</title>
 <style>
-:root{color-scheme:light;--bg:#f4fbff;--panel:#ffffff;--line:#cfe4ed;--purple:#2785c7;--cyan:#16a77a;--muted:#547080;--green:#16a77a;--blue:#2785c7;--yellow:#f2c94c}
+:root{color-scheme:light;--bg:#f4fbff;--panel:#ffffff;--line:#cfe4ed;--purple:#7546c8;--cyan:#16a77a;--muted:#52677b;--green:#16a77a;--blue:#2785c7;--yellow:#f2c94c;--ink:#17243a;--plum:#34204f}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 8% 0,#d8f6e8 0,transparent 34%),radial-gradient(ellipse at 95% 12%,#d8efff 0,transparent 38%),linear-gradient(145deg,#f8fff9,#edf7ff 58%,#fffbea);color:#183447;font-family:Tahoma,Arial,sans-serif}
-header{position:sticky;top:0;background:linear-gradient(100deg,#ffffffef,#e9fff5f2,#eaf5ffff);border-bottom:1px solid #c8e5db;box-shadow:0 5px 20px #23536b12;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
-.logo{font-size:23px;font-weight:900;color:#168d68;letter-spacing:1px}.logo b{color:#2785c7}
+body{margin:0;background:radial-gradient(ellipse at 8% 0,#d8f6e8 0,transparent 34%),radial-gradient(ellipse at 95% 12%,#d8efff 0,transparent 38%),radial-gradient(ellipse at 50% 100%,#e8dcf8 0,transparent 42%),linear-gradient(145deg,#f8fff9,#edf7ff 58%,#fffbea);color:#183447;font-family:Tahoma,Arial,sans-serif}
+header{position:sticky;top:0;background:linear-gradient(100deg,#17243a,#26334f 55%,#38254f);border-bottom:1px solid #584879;box-shadow:0 5px 20px #23536b12;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:5}
+.logo{font-size:23px;font-weight:900;color:#8ce5b5;letter-spacing:1px}.logo b{color:#9bcfff}
 nav{display:flex;gap:8px;flex-wrap:wrap}button,input,select,textarea{font:inherit}
-button{border:1px solid #c6dfeb;background:linear-gradient(135deg,#ffffff,#e9f8ff);color:#21445a;border-radius:10px;padding:10px 14px;cursor:pointer;box-shadow:0 2px 7px #24536b12}
+button{border:1px solid #c6d9e7;background:linear-gradient(135deg,#fff,#edf5ff);color:#24344b;border-radius:10px;padding:10px 14px;cursor:pointer;box-shadow:0 2px 7px #24536b12}
 button:hover{border-color:#18a878;background:linear-gradient(135deg,#eafff3,#e7f5ff);color:#126b52}
-button.primary{background:linear-gradient(100deg,#159c70,#2785c7);color:white;border:0}
+button.primary{background:linear-gradient(100deg,#159c70,#2785c7,#7546c8);color:white;border:0}
 main{width:min(1120px,92%);margin:28px auto}
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:330px;display:flex;flex-direction:column;justify-content:center;padding:42px 28px;border:1px solid #b8dfd0;border-radius:22px;background:linear-gradient(90deg,rgba(8,40,47,.82) 0%,rgba(13,59,68,.65) 38%,rgba(13,59,68,.08) 100%),url('/static/gamezone-hero.svg') center/cover no-repeat;box-shadow:0 18px 45px #23536b20}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:330px;display:flex;flex-direction:column;justify-content:center;padding:42px 28px;border:1px solid #7960a5;border-radius:22px;background:linear-gradient(90deg,rgba(20,25,48,.94) 0%,rgba(35,42,69,.78) 42%,rgba(52,32,79,.16) 100%),url('/static/gamezone-hero.svg') center/cover no-repeat;box-shadow:0 18px 45px #23536b20}
 .hero h1,.hero p,.hero .row,.hero .status{max-width:560px}.hero h1{color:#fff;text-shadow:0 3px 18px #102f38}
 h1{font-size:clamp(28px,5vw,48px);margin:0 0 12px}.hero p{color:#effff8;line-height:1.9}.muted{color:var(--muted);line-height:1.9}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}
-.panel,.game{background:linear-gradient(145deg,#ffffff,#f2fbff);border:1px solid #cde5ec;border-radius:16px;padding:18px;box-shadow:0 10px 28px #24536b12}
-.panel h2{margin-top:0;color:#1b7159}.game h3{margin:0 0 8px;color:#2379b6}.game p{color:#526f7e;line-height:1.7}.tag{display:inline-block;color:#168d68;background:#e4f8ed;border:1px solid #c8ead7;border-radius:20px;font-size:12px;margin:4px;padding:4px 9px}
+ .panel,.game{background:linear-gradient(145deg,#ffffff,#f5f0ff 75%,#effaff);border:1px solid #d6c9eb;border-radius:16px;padding:18px;box-shadow:0 10px 28px #24536b12}
+.panel h2{margin-top:0;color:#56358a}.game h3{margin:0 0 8px;color:#2379b6}.game p{color:#526f7e;line-height:1.7}.tag{display:inline-block;color:#168d68;background:#e4f8ed;border:1px solid #c8ead7;border-radius:20px;font-size:12px;margin:4px;padding:4px 9px}
 input,select,textarea{width:100%;margin:7px 0;padding:12px;border-radius:9px;border:1px solid #c9dfe8;background:#fff;color:#183447}
 input:focus,select:focus,textarea:focus{outline:2px solid #8bd9bd;border-color:#16a77a}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}.hidden{display:none!important}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#22566b;background:#eff9fc;padding:12px;border:1px solid #d5e9ef;border-radius:10px}
 #owner{padding:22px}#owner .owner-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
-#owner .owner-sidebar{position:sticky;top:88px;display:flex;flex-direction:column;gap:7px;padding:14px;background:linear-gradient(165deg,#e7fff1,#e8f5ff 58%,#fff9df);border:1px solid #c5e5d7;border-radius:16px;box-shadow:0 14px 30px #24536b16}
-#owner .owner-sidebar .side-label{font-size:11px;color:#16845f;padding:10px 10px 4px;font-weight:700}
-#owner .owner-sidebar button{text-align:right;background:#ffffffb8;border-color:#d6e8e8;padding:11px 12px;color:#285064}
-#owner .owner-sidebar button:hover,#owner .owner-sidebar button.active{background:linear-gradient(100deg,#d9f8e6,#dcefff);border-color:#8ecfb3;color:#12664e}
-#owner .owner-content{min-width:0}#owner .owner-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}#owner .owner-heading h2{margin:0;color:#176e58}#owner #adminData{margin-top:16px;min-height:80px}
+#owner .owner-sidebar{position:sticky;top:88px;display:flex;flex-direction:column;gap:7px;padding:14px;#owner .owner-sidebar{background:linear-gradient(165deg,#202b43,#263c50 52%,#3a2852);border:1px solid #67548a;border-radius:16px;box-shadow:0 14px 30px #24536b16}
+#owner .owner-sidebar .side-label{font-size:11px;color:#b9e8d2;padding:10px 10px 4px;font-weight:700}
+#owner .owner-sidebar button{text-align:right;background:linear-gradient(100deg,#ffffff18,#ffffff0b);border-color:#ffffff20;padding:11px 12px;color:#f2f1ff}
+#owner .owner-sidebar button:hover,#owner .owner-sidebar button.active{background:linear-gradient(100deg,#245b50,#275a7c,#553b79);border-color:#9c85c7;color:#fff}
+#owner .owner-content{min-width:0}#owner .owner-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}#owner .owner-heading h2{margin:0;color:#56358a}#owner #adminData{margin-top:16px;min-height:80px}
 section{scroll-margin-top:90px;margin-top:24px}.status{color:#168d68;font-size:13px;min-height:22px}
-footer{text-align:center;color:#547080;padding:30px}
+footer{text-align:center;color:#d9d4e8;background:linear-gradient(100deg,#17243a,#34204f);padding:30px;margin-top:35px}
 @media(max-width:720px){#owner .owner-layout{grid-template-columns:1fr}#owner .owner-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#owner .owner-sidebar .side-label{grid-column:1/-1}#owner .owner-sidebar button{text-align:center;padding:9px 6px}}
 @media(max-width:600px){header{align-items:flex-start;flex-direction:column}.hero{padding:28px 18px}}
 </style></head>
