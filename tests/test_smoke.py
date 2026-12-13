@@ -306,5 +306,102 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(download.data, b"gamezone-ci-file-content")
 
 
+    def test_owner_panel_settings_editor_api_keys_and_upload_approval(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner-full-panel@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+
+        # Site settings are owner-only and persist in the database.
+        saved = self.client.put("/api/settings", json={
+            "siteName": "GameZone Owner Test",
+            "bannerText": "Published by Owner",
+            "primary": "#123456",
+            "secondary": "#234567",
+            "accent": "#345678",
+            "badWords": "blockedterm",
+        }, headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(saved.status_code, 200, saved.get_json())
+        self.assertEqual(self.client.get("/api/settings").get_json()["settings"]["siteName"],
+                         "GameZone Owner Test")
+
+        # Owner site editor publishes validated content for the public page.
+        editor = self.client.put("/api/site-editor", json={
+            "overrides": {"el-1": {"text": "Owner published text",
+                                   "style": {"color": "#abcdef", "fontSize": 18}}},
+            "blocks": [{"id": "owner-block-1", "type": "text",
+                        "section": "home", "content": "Welcome to GameZone"}],
+        }, headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(editor.status_code, 200, editor.get_json())
+        public_editor = self.client.get("/api/site-editor").get_json()["editor"]
+        self.assertEqual(public_editor["overrides"]["el-1"]["text"], "Owner published text")
+        self.assertEqual(public_editor["blocks"][0]["content"], "Welcome to GameZone")
+
+        # API keys are owner-only, shown once, and revocable.
+        key = self._post("/api/admin/api-keys", json={"name": "Owner panel CI"})
+        self.assertEqual(key.status_code, 201, key.get_json())
+        raw_key = key.get_json()["api_key"]
+        self.assertTrue(raw_key.startswith("gz_live_"))
+        listed = self.client.get("/api/admin/api-keys").get_json()["api_keys"]
+        self.assertEqual(len(listed), 1)
+        self.assertNotIn(raw_key, str(listed))
+        revoked = self.client.delete(f"/api/admin/api-keys/{key.get_json()['id']}",
+                                     headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(revoked.status_code, 200, revoked.get_json())
+        self.assertIsNotNone(self.client.get("/api/admin/api-keys").get_json()["api_keys"][0]["revoked_at"])
+
+        # Support uploads must wait for Owner review before becoming public.
+        self._post("/api/logout")
+        registration = self._post("/api/register", json={
+            "username": "panel-support",
+            "email": "panel-support@example.test",
+            "password": "GameZone-user-2026!",
+        })
+        self.assertEqual(registration.status_code, 201, registration.get_json())
+        support_id = registration.get_json()["user"]["id"]
+        self._post("/api/logout")
+        login_owner = self._post("/api/login", json={
+            "identifier": "owner-full-panel@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(login_owner.status_code, 200, login_owner.get_json())
+        changed = self.client.patch(f"/api/admin/users/{support_id}",
+            json={"role": "support"},
+            headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(changed.status_code, 200, changed.get_json())
+        self._post("/api/logout")
+        login_support = self._post("/api/login", json={
+            "identifier": "panel-support",
+            "password": "GameZone-user-2026!",
+        })
+        self.assertEqual(login_support.status_code, 200, login_support.get_json())
+        upload = self._post("/api/games", data={
+            "title": "Owner Review Test", "category": "mods",
+            "file": (__import__("io").BytesIO(b"owner-review-file"), "owner-review.zip"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(upload.status_code, 201, upload.get_json())
+        self.assertEqual(upload.get_json()["status"], "pending")
+        game_id = upload.get_json()["id"]
+        self.assertFalse(any(g["id"] == game_id for g in self.client.get("/api/games").get_json()["games"]))
+
+        self._post("/api/logout")
+        login_owner = self._post("/api/login", json={
+            "identifier": "owner-full-panel@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(login_owner.status_code, 200, login_owner.get_json())
+        pending = self.client.get("/api/admin/uploads").get_json()["uploads"]
+        self.assertTrue(any(g["id"] == game_id for g in pending))
+        approved = self._post(f"/api/admin/uploads/{game_id}/approve")
+        self.assertEqual(approved.status_code, 200, approved.get_json())
+        self.assertTrue(any(g["id"] == game_id for g in self.client.get("/api/games").get_json()["games"]))
+        download = self.client.get(f"/api/download/{game_id}")
+        self.assertEqual(download.status_code, 200)
+        self.assertEqual(download.data, b"owner-review-file")
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
