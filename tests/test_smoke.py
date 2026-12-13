@@ -50,6 +50,10 @@ class GameZoneSmokeTests(unittest.TestCase):
             self.assertIn(f'<option value="{code}">', page)
         self.assertEqual(len(app.LANGUAGES), 30)
         self.assertIn('"pt-BR":[', page)
+        self.assertIn('id="gameDetail"', page)
+        self.assertIn('id="chatForm"', page)
+        self.assertIn('id="siteSettings"', page)
+        self.assertIn('name="identifier" type="text"', page)
 
     def test_inline_javascript_has_valid_syntax(self):
         page = self.client.get("/").get_data(as_text=True)
