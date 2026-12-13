@@ -402,6 +402,63 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(download.data, b"owner-review-file")
 
 
+    def test_owner_manages_private_channels_images_and_members(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "channel-owner@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        created = self._post("/api/admin/channels", data={
+            "name": "Private Test Room", "language": "fa", "country": "IR",
+            "is_public": "0",
+            "image": (__import__("io").BytesIO(b"channel-image"), "room.png"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(created.status_code, 201, created.get_json())
+        channel_id = created.get_json()["id"]
+        slug = created.get_json()["slug"]
+        channel = self.client.get("/api/admin/channels").get_json()["channels"][0]
+        self.assertEqual(channel["name"], "Private Test Room")
+        self.assertEqual(channel["member_count"], 1)
+        image_name = channel["image_file"]
+        self.assertEqual(self.client.get("/api/channel-media/" + image_name).data, b"channel-image")
+
+        registration = self._post("/api/register", json={
+            "username": "channel-member", "email": "channel-member@example.test",
+            "password": "GameZone-user-2026!",
+        })
+        self.assertEqual(registration.status_code, 201, registration.get_json())
+        self.assertEqual(self.client.get("/api/channels/" + slug + "/messages").status_code, 403)
+        self._post("/api/logout")
+        self._post("/api/login", json={
+            "identifier": "channel-owner@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        added = self._post(f"/api/admin/channels/{channel_id}/members",
+                           json={"username": "channel-member"})
+        self.assertEqual(added.status_code, 201, added.get_json())
+        self._post("/api/logout")
+        self._post("/api/login", json={
+            "identifier": "channel-member", "password": "GameZone-user-2026!",
+        })
+        self.assertTrue(any(x["slug"] == slug for x in self.client.get("/api/channels").get_json()["channels"]))
+        message = self._post(f"/api/channels/{slug}/messages", json={"body": "Hello private room"})
+        self.assertEqual(message.status_code, 201, message.get_json())
+        self._post("/api/logout")
+        self._post("/api/login", json={
+            "identifier": "channel-owner@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        removed = self.client.delete(f"/api/admin/channels/{channel_id}/members/{registration.get_json()['user']['id']}",
+                                     headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(removed.status_code, 200, removed.get_json())
+        self._post("/api/logout")
+        self._post("/api/login", json={
+            "identifier": "channel-member", "password": "GameZone-user-2026!",
+        })
+        self.assertEqual(self.client.get("/api/channels/" + slug + "/messages").status_code, 403)
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
