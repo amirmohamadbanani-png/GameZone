@@ -37,6 +37,26 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"GAME", response.data)
 
+    def test_registration_rejects_short_password(self):
+        response = self._post("/api/register", json={
+            "username": "short-password-user",
+            "email": "short-password@example.test",
+            "password": "123456",
+        })
+        self.assertEqual(response.status_code, 400, response.get_json())
+
+    def test_google_indexing_endpoints_and_metadata(self):
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn(b"Sitemap: https://gamezone-ozva.onrender.com/sitemap.xml", robots.data)
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertIn(b"<loc>https://gamezone-ozva.onrender.com/</loc>", sitemap.data)
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn('rel="canonical"', page)
+        self.assertIn('name="description"', page)
+        self.assertIn('name="google-site-verification"', page)
+
     def test_health_and_public_api(self):
         for path in ("/api/health", "/api/session", "/api/games", "/api/channels"):
             with self.subTest(path=path):
@@ -86,7 +106,7 @@ class GameZoneSmokeTests(unittest.TestCase):
         response = self.client.post("/api/register", json={
             "username": "csrf-user",
             "email": "csrf-user@example.test",
-            "password": "123456",
+            "password": "GameZone-user-2026!",
         })
         self.assertEqual(response.status_code, 403)
 
@@ -106,7 +126,7 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(owner.status_code, 201, owner.get_json())
         user = self._post("/api/register", json={
             "username": "managed-user", "email": "managed@example.test",
-            "password": "123456",
+            "password": "GameZone-user-2026!",
         })
         self.assertEqual(user.status_code, 201, user.get_json())
         user_id = user.get_json()["user"]["id"]
@@ -142,7 +162,7 @@ class GameZoneSmokeTests(unittest.TestCase):
         self._post("/api/logout")
         user = self._post("/api/register", json={
             "username": "reporting-user", "email": "reporter@example.test",
-            "password": "123456",
+            "password": "GameZone-user-2026!",
         })
         self.assertEqual(user.status_code, 201, user.get_json())
         comment = self._post(f"/api/games/{game_id}/comments",
@@ -209,7 +229,7 @@ class GameZoneSmokeTests(unittest.TestCase):
         registration = self.client.post("/api/register", json={
             "username": "login-test-user",
             "email": "login-test@example.test",
-            "password": "123456",
+            "password": "GameZone-user-2026!",
         }, headers={"X-CSRFToken": token})
         self.assertEqual(registration.status_code, 201, registration.get_json())
         self.client.post("/api/logout", headers={"X-CSRFToken": self.client.get("/api/csrf").get_json()["token"]})
@@ -217,7 +237,7 @@ class GameZoneSmokeTests(unittest.TestCase):
         token = self.client.get("/api/csrf").get_json()["token"]
         login = self.client.post("/api/login", json={
             "identifier": "login-test@example.test",
-            "password": "123456",
+            "password": "GameZone-user-2026!",
         }, headers={"X-CSRFToken": token})
         self.assertEqual(login.status_code, 200, login.get_json())
         self.assertEqual(login.get_json()["user"]["username"], "login-test-user")
