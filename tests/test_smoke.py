@@ -144,6 +144,35 @@ class GameZoneSmokeTests(unittest.TestCase):
             headers={"X-CSRFToken": self._csrf()})
         self.assertEqual(reviewed.status_code, 200, reviewed.get_json())
 
+    def test_owner_cannot_be_demoted_or_disabled(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner-protected@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        owner_id = owner.get_json()["user"]["id"]
+        response = self.client.patch(f"/api/admin/users/{owner_id}",
+            json={"role": "user", "status": "disabled"},
+            headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(response.status_code, 403, response.get_json())
+        self.assertEqual(self.client.get("/api/session").get_json()["user"]["role"], "owner")
+
+    def test_owner_chat_word_filter_is_enforced(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner-filter@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        changed = self.client.put("/api/settings",
+            json={"badWords": "blockedphrase"},
+            headers={"X-CSRFToken": self._csrf()})
+        self.assertEqual(changed.status_code, 200, changed.get_json())
+        response = self._post("/api/channels/iran/messages",
+            json={"body": "this contains blockedphrase"})
+        self.assertEqual(response.status_code, 422, response.get_json())
+
     def test_csrf_token_is_available(self):
         response = self.client.get("/api/csrf")
         self.assertEqual(response.status_code, 200)
