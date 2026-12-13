@@ -2,6 +2,8 @@ import os
 import tempfile
 import unittest
 import shutil
+import re
+import subprocess
 from pathlib import Path
 
 TEST_HOME = tempfile.mkdtemp(prefix="gamezone-ci-")
@@ -47,7 +49,17 @@ class GameZoneSmokeTests(unittest.TestCase):
         for code in ("fa", "en", "ar", "pt-BR", "th"):
             self.assertIn(f'<option value="{code}">', page)
         self.assertEqual(len(app.LANGUAGES), 30)
-        self.assertIn('pt-BR:[', page)
+        self.assertIn('"pt-BR":[', page)
+
+    def test_inline_javascript_has_valid_syntax(self):
+        page = self.client.get("/").get_data(as_text=True)
+        scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
+        self.assertTrue(scripts, "homepage must include its application script")
+        checked = subprocess.run(
+            ["node", "--check"], input=scripts[-1], text=True,
+            capture_output=True, check=False,
+        )
+        self.assertEqual(checked.returncode, 0, checked.stderr)
 
     def test_admin_routes_require_authentication(self):
         for path in ("/api/admin/users", "/api/admin/uploads",
