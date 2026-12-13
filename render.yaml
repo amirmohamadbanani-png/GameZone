@@ -10,6 +10,8 @@ services:
     envVars:
       - key: APP_ENV
         value: production
+      - key: PUBLIC_BASE_URL
+        value: https://gamezone-ozva.onrender.com
       - key: SECRET_KEY
         generateValue: true
       - key: OWNER_SETUP_CODE
