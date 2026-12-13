@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" role="img" aria-labelledby="t d">
+<title id="t">GameZone neon gaming world</title><desc id="d">A glowing game controller in front of a futuristic neon portal and city skyline.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#090d25"/><stop offset=".52" stop-color="#28104b"/><stop offset="1" stop-color="#071d36"/></linearGradient>
+ <radialGradient id="portal"><stop stop-color="#8d4cff" stop-opacity=".1"/><stop offset=".72" stop-color="#9d4cff" stop-opacity=".25"/><stop offset="1" stop-color="#25dfff" stop-opacity=".9"/></radialGradient>
+ <linearGradient id="neon" x2="1" y2="1"><stop stop-color="#26e7ff"/><stop offset=".5" stop-color="#a44dff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient>
+ <linearGradient id="pad" x2=".8" y2="1"><stop stop-color="#414c80"/><stop offset=".5" stop-color="#171d3b"/><stop offset="1" stop-color="#080c20"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1600" height="700" fill="url(#bg)"/>
+<g fill="#fff" opacity=".8"><circle cx="130" cy="90" r="2"/><circle cx="350" cy="160" r="2"/><circle cx="570" cy="70" r="3"/><circle cx="820" cy="120" r="2"/><circle cx="1120" cy="65" r="2"/><circle cx="1450" cy="170" r="3"/><circle cx="1280" cy="90" r="2"/><circle cx="90" cy="330" r="2"/><circle cx="1510" cy="410" r="2"/></g>
+<circle cx="1040" cy="320" r="270" fill="url(#portal)" opacity=".55"/>
+<circle cx="1040" cy="320" r="250" fill="none" stroke="#24dfff" stroke-width="7" opacity=".9" filter="url(#glow)"/>
+<circle cx="1040" cy="320" r="228" fill="none" stroke="#a34dff" stroke-width="5" opacity=".9"/>
+<g fill="#121632" stroke="#7456bd" stroke-width="3" opacity=".95"><path d="M770 470V350l80-85 75 85v120z"/><path d="M900 470V300l110-120 115 120v170z"/><path d="M1130 470V340l90-90 95 90v130z"/><path d="M1300 470V375l70-70 75 70v95z"/></g>
+<g fill="#37dfff" opacity=".8"><path d="M820 390h18v30h-18zm65-15h18v30h-18zm85-90h20v35h-20zm70 0h20v35h-20zm100 75h18v30h-18zm95 45h18v30h-18z"/></g>
+<path d="M0 560Q360 480 650 560T1600 535V700H0Z" fill="#080b1b"/>
+<path d="M0 610Q420 520 780 610T1600 585" fill="none" stroke="url(#neon)" stroke-width="4" opacity=".75" filter="url(#glow)"/>
+<g transform="translate(690 360)" filter="url(#glow)">
+ <path d="M80 90Q105 25 190 22H390Q475 25 500 90l55 145q18 58-38 70l-70-70H135l-70 70q-56-12-38-70Z" fill="url(#pad)" stroke="#35dfff" stroke-width="7"/>
+ <path d="M145 112h92M191 66v92" stroke="#35dfff" stroke-width="16" stroke-linecap="round"/>
+ <circle cx="430" cy="95" r="19" fill="none" stroke="#ff54d8" stroke-width="9"/><circle cx="475" cy="135" r="19" fill="none" stroke="#35dfff" stroke-width="9"/>
+ <circle cx="385" cy="140" r="19" fill="none" stroke="#9e68ff" stroke-width="9"/>
+ <circle cx="430" cy="185" r="19" fill="none" stroke="#a5faff" stroke-width="9"/>
+ <path d="M275 88q28-28 56 0" fill="none" stroke="#a7b8ff" stroke-width="6" stroke-linecap="round"/>
+</g>
+<g fill="none" stroke="url(#neon)" stroke-width="5" opacity=".8"><path d="M180 420l40-70 40 70-40 70z"/><circle cx="490" cy="260" r="58"/><path d="M1360 220l40-70 40 70-40 70z"/></g>
+<g fill="#b9f8ff" font-family="Arial,sans-serif" font-weight="900" opacity=".75"><text x="90" y="130" font-size="32" letter-spacing="9">PLAY · DISCOVER · SHARE</text><text x="90" y="175" font-size="16" letter-spacing="5">ENTER THE GAMEZONE</text></g>
+</svg>
