@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+import shutil
 from pathlib import Path
 
 TEST_HOME = tempfile.mkdtemp(prefix="gamezone-ci-")
@@ -21,6 +22,12 @@ import app
 
 class GameZoneSmokeTests(unittest.TestCase):
     def setUp(self):
+        # Isolate each test: no owner, users, games or reports leak between cases.
+        if app.DB.exists():
+            app.DB.unlink()
+        shutil.rmtree(app.UPLOAD_DIR, ignore_errors=True)
+        app.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        app.init_db()
         self.client = app.app.test_client()
 
     def test_homepage_renders(self):
