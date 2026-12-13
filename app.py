@@ -366,7 +366,9 @@ def openapi_document():
 
 @app.get("/api/health")
 def health():
-    return jsonify(status="ok", service="GameZone API", languages=LANGUAGES)
+    with db() as c:
+        owner_exists = c.execute("SELECT 1 FROM users WHERE role='owner' LIMIT 1").fetchone() is not None
+    return jsonify(status="ok", service="GameZone API", languages=LANGUAGES, owner_exists=owner_exists)
 
 @app.get("/api/session")
 def api_session():
