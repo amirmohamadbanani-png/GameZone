@@ -534,15 +534,25 @@ def create_game():
     ext=Path(original).suffix.lower()
     if ext not in UPLOAD_EXTS: return jsonify(error="unsupported_file_type", allowed=sorted(UPLOAD_EXTS)),400
     stored=secrets.token_hex(24)+ext
-    f.save(UPLOAD_DIR/stored)
-    size=(UPLOAD_DIR/stored).stat().st_size
-    status="pending" if u["role"]=="support" else "published"
-    with db() as c:
-        cur=c.execute("""INSERT INTO games(title,category,description,price_irr,file_name,original_name,file_size,status,uploaded_by,created_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?)""",(title,category,description,price,stored,original,size,status,u["id"],now()))
-        gid=cur.lastrowid
-        if status=="pending":
-            c.execute("INSERT INTO upload_reviews(game_id,submitted_by,status) VALUES(?,?,'pending')",(gid,u["id"]))
+    target=UPLOAD_DIR/stored
+    try:
+        f.save(target)
+        size=target.stat().st_size
+        if size <= 0:
+            target.unlink(missing_ok=True)
+            return jsonify(error="empty_file"),400
+        status="pending" if u["role"]=="support" else "published"
+        with db() as c:
+            cur=c.execute("""INSERT INTO games(title,category,description,price_irr,file_name,original_name,file_size,status,uploaded_by,created_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?)""",(title,category,description,price,stored,original,size,status,u["id"],now()))
+            gid=cur.lastrowid
+            if status=="pending":
+                c.execute("INSERT INTO upload_reviews(game_id,submitted_by,status) VALUES(?,?,'pending')",(gid,u["id"]))
+    except Exception:
+        # Never leave an unreferenced private upload behind when the DB write fails.
+        target.unlink(missing_ok=True)
+        app.logger.exception("Game upload failed before it could be committed")
+        return jsonify(error="upload_failed"),500
     audit(u["id"],"upload_game","game",gid,status)
     return jsonify(id=gid,status=status),201
 
