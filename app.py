@@ -881,6 +881,10 @@ def _editor_style(value):
     size = value.get("fontSize")
     if isinstance(size, (int, float)) and 12 <= size <= 72:
         clean["fontSize"] = int(size)
+    for key, low, high in (("width", 40, 1200), ("height", 30, 900)):
+        dimension = value.get(key)
+        if isinstance(dimension, (int, float)) and low <= dimension <= high:
+            clean[key] = int(dimension)
     return clean
 
 
@@ -925,12 +929,12 @@ def save_site_editor():
     clean_blocks = []
     allowed_sections = {"home", "games", "channels", "about", "footer"}
     for item in blocks:
-        if not isinstance(item, dict) or item.get("type") not in ("text", "image", "video") or item.get("section") not in allowed_sections:
+        if not isinstance(item, dict) or item.get("type") not in ("text", "image", "video", "audio", "shape") or item.get("section") not in allowed_sections:
             return jsonify(error="invalid_editor_block"), 400
         content = item.get("content", "")
         if not isinstance(content, str) or not content.strip() or len(content) > 2000:
             return jsonify(error="invalid_editor_content"), 400
-        if item["type"] in ("image", "video"):
+        if item["type"] in ("image", "video", "audio"):
             if not (content.startswith("/static/site-media/") or content.startswith("https://")):
                 return jsonify(error="invalid_media_url"), 400
         clean_blocks.append({
@@ -955,7 +959,7 @@ def upload_site_editor_media():
         return jsonify(error="file_required"), 400
     ext = Path(f.filename).suffix.lower()
     kind = request.form.get("kind", "")
-    allowed = {".png", ".jpg", ".jpeg", ".webp", ".gif"} if kind == "image" else {".mp4", ".webm"} if kind == "video" else set()
+    allowed = {".png", ".jpg", ".jpeg", ".webp", ".gif"} if kind == "image" else {".mp4", ".webm"} if kind == "video" else {".mp3", ".wav", ".ogg", ".m4a"} if kind == "audio" else set()
     if ext not in allowed:
         return jsonify(error="unsupported_media_type"), 415
     data = f.read(50 * 1024 * 1024 + 1)
