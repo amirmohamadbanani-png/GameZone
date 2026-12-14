@@ -197,6 +197,15 @@ def init_db():
           FOREIGN KEY(receiver_id) REFERENCES users(id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_dm_pair_id ON direct_messages(sender_id,receiver_id,id);
+        CREATE TABLE IF NOT EXISTS aura_gifts(
+          id INTEGER PRIMARY KEY, sender_id INTEGER NOT NULL, recipient_id INTEGER NOT NULL,
+          amount INTEGER NOT NULL CHECK(amount>0), note TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY(recipient_id) REFERENCES users(id) ON DELETE CASCADE,
+          CHECK(sender_id<>recipient_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_aura_recipient ON aura_gifts(recipient_id,created_at DESC);
         CREATE TABLE IF NOT EXISTS auth_rate_limits(
           id INTEGER PRIMARY KEY, action TEXT NOT NULL, ip TEXT NOT NULL,
           created_at REAL NOT NULL
@@ -941,6 +950,44 @@ def send_direct_message(friend_id):
         if not friend or not _are_friends(c,u["id"],friend_id): return jsonify(error="friends_only"),403
         cur=c.execute("INSERT INTO direct_messages(sender_id,receiver_id,body,created_at) VALUES(?,?,?,?)",(u["id"],friend_id,body,now()))
     return jsonify(id=cur.lastrowid),201
+
+@app.get("/api/aura")
+@login_required
+def get_aura():
+    u=current_user()
+    with db() as c:
+        total=c.execute("SELECT COALESCE(SUM(amount),0) FROM aura_gifts WHERE recipient_id=?",(u["id"],)).fetchone()[0]
+        recent=c.execute("""SELECT g.amount,g.note,g.created_at,s.username FROM aura_gifts g
+          JOIN users s ON s.id=g.sender_id WHERE g.recipient_id=? ORDER BY g.id DESC LIMIT 20""",(u["id"],)).fetchall()
+        leaderboard=c.execute("""SELECT u.username,COALESCE(SUM(g.amount),0) AS aura
+          FROM users u LEFT JOIN aura_gifts g ON g.recipient_id=u.id
+          WHERE u.status='active' GROUP BY u.id ORDER BY aura DESC,u.username COLLATE NOCASE LIMIT 10""").fetchall()
+    return jsonify(total=("∞" if u["role"] in ("owner","admin") else total),
+      is_unlimited=u["role"] in ("owner","admin"),
+      recent=[dict(x) for x in recent],leaderboard=[dict(x) for x in leaderboard])
+
+@app.post("/api/aura/give")
+@login_required
+@rate_limit("aura_gift", 30, 3600)
+def give_aura():
+    u=current_user(); d=request.get_json(silent=True) or {}
+    username=clean_text(d.get("username"),40)
+    note=clean_text(d.get("note"),160)
+    staff_unlimited=u["role"] in ("owner","admin")
+    try:
+        amount=int(d.get("amount",1)) if staff_unlimited else 1
+    except (TypeError,ValueError):
+        return jsonify(error="invalid_amount",message="مقدار Aura نامعتبر است."),400
+    if amount<1 or amount>1000000000:
+        return jsonify(error="invalid_amount",message="مقدار باید بین ۱ تا یک میلیارد باشد."),400
+    with db() as c:
+        target=c.execute("SELECT id,username FROM users WHERE username=? COLLATE NOCASE AND status='active'",(username,)).fetchone()
+        if not target: return jsonify(error="user_not_found",message="این نام کاربری پیدا نشد."),404
+        if target["id"]==u["id"]: return jsonify(error="self_gift",message="نمی‌توانی به خودت Aura بدهی."),400
+        c.execute("INSERT INTO aura_gifts(sender_id,recipient_id,amount,note,created_at) VALUES(?,?,?,?,?)",
+          (u["id"],target["id"],amount,note,now()))
+    audit(u["id"],"aura_gift","user",target["id"],str(amount))
+    return jsonify(ok=True,message=f"{target['username']}، {amount} Aura دریافت کرد.",amount=amount),201
 
 @app.get("/api/settings")
 def get_settings():
