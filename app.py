@@ -885,6 +885,12 @@ def _editor_style(value):
         dimension = value.get(key)
         if isinstance(dimension, (int, float)) and low <= dimension <= high:
             clean[key] = int(dimension)
+    placement = value.get("placement")
+    if placement in ("inline", "bottom-right", "bottom-left", "top-right", "top-left"):
+        clean["placement"] = placement
+    duration = value.get("duration")
+    if isinstance(duration, (int, float)) and 0 <= duration <= 3600:
+        clean["duration"] = int(duration)
     return clean
 
 
