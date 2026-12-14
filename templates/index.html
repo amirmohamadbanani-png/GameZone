@@ -77,6 +77,19 @@ footer{background:linear-gradient(100deg,#050c1d,#17264a,#25143e);color:#dce7ff;
 @media(max-width:850px){.hero{padding:30px 24px;min-height:0}#account{position:static;width:100%;margin-top:24px}.hero h1,.hero p,.hero .row,.hero .status{max-width:100%}}
 @media(max-width:600px){main{width:94%}.hero{padding:24px 16px}.hero h1{font-size:32px}}
 
+
+/* Make the illustrated GameZone artwork the visible page background */
+html{background:#050b19}
+body{position:relative;isolation:isolate;background:transparent!important;color:#f3f6ff}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(4,9,24,.34),rgba(4,9,24,.70)),url('/static/gamezone-hero.svg') center center/cover no-repeat}
+main{position:relative}
+.panel,.game{background:rgba(12,21,43,.86);backdrop-filter:blur(9px);border-color:#35527b}
+#account .panel{background:rgba(7,15,34,.93)}
+#profileTools,#auraPanel,#friendsPanel{background:rgba(10,25,45,.90)}
+#community .panel{background:rgba(10,20,42,.88)}
+footer{background:rgba(5,12,29,.92)}
+@media(max-width:700px){body::before{background-position:center top;background-attachment:scroll}}
+
 </style></head>
 <body>
 <header><div class="logo">GAME<b>ZONE</b></div><nav><button data-t="navGames" onclick="scrollToId('games')">بازی‌ها</button><button data-t="navAccount" onclick="scrollToId('account')">حساب کاربری</button><button data-t="navManage" onclick="scrollToId('owner')">مدیریت</button></nav><select id="languageSelect" aria-label="Language" style="width:auto;min-width:145px;margin:0"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="ur">اردو</option><option value="pt-BR">Português (Brasil)</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="el">Ελληνικά</option><option value="sv">Svenska</option><option value="no">Norsk</option><option value="da">Dansk</option><option value="fi">Suomi</option><option value="cs">Čeština</option><option value="ro">Română</option><option value="hu">Magyar</option><option value="id">Bahasa Indonesia</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option></select><span id="who" class="muted" data-t="guest">مهمان</span><button id="logoutBtn" class="hidden" type="button" onclick="logoutUser()">خروج</button></header>
