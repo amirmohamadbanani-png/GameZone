@@ -37,7 +37,7 @@ app.config.update(
 )
 DB = Path(os.getenv("DATABASE_PATH", DATA / "gamezone.sqlite3"))
 ROLES = {"owner", "admin", "support", "user"}
-UPLOAD_EXTS = {".zip", ".rar", ".7z"}
+UPLOAD_EXTS = {".zip", ".rar", ".7z", ".exe"}
 DEFAULT_SETTINGS = {
     "siteName": "GameZone", "primary": "#9b5cff", "secondary": "#21d4fd",
     "accent": "#ff4fc8", "bannerText": "بازی‌ها، مودها و جامعه گیمرها در یک جا",
@@ -556,7 +556,7 @@ def create_game():
         if size <= 0:
             target.unlink(missing_ok=True)
             return jsonify(error="empty_file"),400
-        status="pending" if u["role"]=="support" else "published"
+        status="pending" if u["role"]=="support" or ext==".exe" else "published"
         with db() as c:
             cur=c.execute("""INSERT INTO games(title,category,description,price_irr,file_name,original_name,file_size,status,uploaded_by,created_at)
             VALUES(?,?,?,?,?,?,?,?,?,?)""",(title,category,description,price,stored,original,size,status,u["id"],now()))
