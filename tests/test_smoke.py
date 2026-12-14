@@ -244,6 +244,24 @@ class GameZoneSmokeTests(unittest.TestCase):
         self.assertEqual(login.status_code, 200, login.get_json())
         self.assertEqual(login.get_json()["user"]["username"], "login-test-user")
 
+    def test_exe_upload_requires_owner_review(self):
+        owner = self._post("/api/setup-owner", json={
+            "code": os.environ["OWNER_SETUP_CODE"],
+            "email": "owner-exe@example.test",
+            "password": "ci-owner-password-12345",
+        })
+        self.assertEqual(owner.status_code, 201, owner.get_json())
+        uploaded = self._post("/api/games", data={
+            "title": "Installer Review Test", "category": "installer",
+            "file": (__import__("io").BytesIO(b"fake-exe-test-data"), "setup.exe"),
+        }, content_type="multipart/form-data")
+        self.assertEqual(uploaded.status_code, 201, uploaded.get_json())
+        self.assertEqual(uploaded.get_json()["status"], "pending")
+        game_id = uploaded.get_json()["id"]
+        approved = self._post(f"/api/admin/uploads/{game_id}/approve")
+        self.assertEqual(approved.status_code, 200, approved.get_json())
+        games = self.client.get("/api/games").get_json()["games"]
+        self.assertTrue(any(g["id"] == game_id for g in games))
     def test_paid_purchases_are_explicitly_disabled(self):
         status = self.client.get("/api/integrations/status").get_json()
         self.assertFalse(status["payment"]["enabled"])
