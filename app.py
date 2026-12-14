@@ -176,6 +176,27 @@ def init_db():
           expires_at TEXT NOT NULL, used_at TEXT,
           FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS friend_requests(
+          id INTEGER PRIMARY KEY, sender_id INTEGER NOT NULL, receiver_id INTEGER NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, responded_at TEXT,
+          UNIQUE(sender_id,receiver_id),
+          CHECK(sender_id<>receiver_id),
+          FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY(receiver_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS friendships(
+          user_id INTEGER NOT NULL, friend_id INTEGER NOT NULL, created_at TEXT NOT NULL,
+          PRIMARY KEY(user_id,friend_id), CHECK(user_id<>friend_id),
+          FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY(friend_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS direct_messages(
+          id INTEGER PRIMARY KEY, sender_id INTEGER NOT NULL, receiver_id INTEGER NOT NULL,
+          body TEXT NOT NULL, created_at TEXT NOT NULL,
+          FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE,
+          FOREIGN KEY(receiver_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_dm_pair_id ON direct_messages(sender_id,receiver_id,id);
         CREATE TABLE IF NOT EXISTS auth_rate_limits(
           id INTEGER PRIMARY KEY, action TEXT NOT NULL, ip TEXT NOT NULL,
           created_at REAL NOT NULL
@@ -832,6 +853,94 @@ def send_message(slug):
         if not _channel_access(ch,u): return jsonify(error="channel_membership_required"),403
         cur=c.execute("INSERT INTO messages(channel_id,user_id,body,created_at) VALUES(?,?,?,?)",(ch["id"],u["id"],body,now()))
     return jsonify(id=cur.lastrowid,role=u["role"]),201
+
+@app.get("/api/friends")
+@login_required
+def list_friends():
+    u=current_user()
+    with db() as c:
+        friends=c.execute("""SELECT u.id,u.username,f.created_at FROM friendships f
+          JOIN users u ON u.id=f.friend_id WHERE f.user_id=? AND u.status='active'
+          ORDER BY u.username COLLATE NOCASE""",(u["id"],)).fetchall()
+        incoming=c.execute("""SELECT r.id,u.id AS user_id,u.username,r.created_at
+          FROM friend_requests r JOIN users u ON u.id=r.sender_id
+          WHERE r.receiver_id=? AND r.status='pending' ORDER BY r.id DESC""",(u["id"],)).fetchall()
+        outgoing=c.execute("""SELECT r.id,u.id AS user_id,u.username,r.created_at
+          FROM friend_requests r JOIN users u ON u.id=r.receiver_id
+          WHERE r.sender_id=? AND r.status='pending' ORDER BY r.id DESC""",(u["id"],)).fetchall()
+    return jsonify(friends=[dict(x) for x in friends],incoming=[dict(x) for x in incoming],outgoing=[dict(x) for x in outgoing])
+
+@app.post("/api/friends/requests")
+@login_required
+@rate_limit("friend_request", 20, 3600)
+def create_friend_request():
+    u=current_user(); d=request.get_json(silent=True) or {}
+    username=clean_text(d.get("username"),40)
+    with db() as c:
+        target=c.execute("SELECT id,username FROM users WHERE username=? COLLATE NOCASE AND status='active'",(username,)).fetchone()
+        if not target: return jsonify(error="user_not_found",message="این نام کاربری پیدا نشد."),404
+        if target["id"]==u["id"]: return jsonify(error="self_friend",message="نمی‌توانی خودت را اضافه کنی."),400
+        if c.execute("SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?",(u["id"],target["id"])).fetchone():
+            return jsonify(error="already_friends",message="این کاربر از قبل دوست توست."),409
+        existing=c.execute("SELECT id,status FROM friend_requests WHERE sender_id=? AND receiver_id=?",(target["id"],u["id"])).fetchone()
+        if existing and existing["status"]=="pending":
+            return jsonify(error="incoming_request_exists",message="این کاربر قبلاً برایت درخواست فرستاده؛ درخواست را قبول کن."),409
+        c.execute("INSERT INTO friend_requests(sender_id,receiver_id,status,created_at) VALUES(?,?,'pending',?) ON CONFLICT(sender_id,receiver_id) DO UPDATE SET status='pending',created_at=excluded.created_at,responded_at=NULL",(u["id"],target["id"],now()))
+    audit(u["id"],"friend_request","user",target["id"])
+    return jsonify(ok=True,message="درخواست دوستی ارسال شد."),201
+
+@app.post("/api/friends/requests/<int:request_id>/<action>")
+@login_required
+def respond_friend_request(request_id,action):
+    if action not in ("accept","decline"): return jsonify(error="invalid_action"),400
+    u=current_user()
+    with db() as c:
+        req=c.execute("SELECT * FROM friend_requests WHERE id=? AND receiver_id=? AND status='pending'",(request_id,u["id"])).fetchone()
+        if not req: return jsonify(error="request_not_found"),404
+        status="accepted" if action=="accept" else "declined"
+        c.execute("UPDATE friend_requests SET status=?,responded_at=? WHERE id=?",(status,now(),request_id))
+        if action=="accept":
+            c.execute("INSERT OR IGNORE INTO friendships(user_id,friend_id,created_at) VALUES(?,?,?)",(u["id"],req["sender_id"],now()))
+            c.execute("INSERT OR IGNORE INTO friendships(user_id,friend_id,created_at) VALUES(?,?,?)",(req["sender_id"],u["id"],now()))
+    audit(u["id"],"friend_"+action,"friend_request",request_id)
+    return jsonify(ok=True,message="درخواست پذیرفته شد." if action=="accept" else "درخواست رد شد.")
+
+@app.delete("/api/friends/<int:friend_id>")
+@login_required
+def remove_friend(friend_id):
+    u=current_user()
+    with db() as c:
+        c.execute("DELETE FROM friendships WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)",(u["id"],friend_id,friend_id,u["id"]))
+    return jsonify(ok=True)
+
+def _are_friends(c,a,b):
+    return c.execute("SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?",(a,b)).fetchone() is not None
+
+@app.get("/api/friends/<int:friend_id>/messages")
+@login_required
+def get_direct_messages(friend_id):
+    u=current_user()
+    with db() as c:
+        friend=c.execute("SELECT id,username FROM users WHERE id=? AND status='active'",(friend_id,)).fetchone()
+        if not friend or not _are_friends(c,u["id"],friend_id): return jsonify(error="friends_only",message="گفت‌وگوی خصوصی فقط بین دوستان فعال است."),403
+        rows=c.execute("""SELECT m.id,m.sender_id,m.receiver_id,m.body,m.created_at,
+          s.username AS sender_username FROM direct_messages m JOIN users s ON s.id=m.sender_id
+          WHERE (m.sender_id=? AND m.receiver_id=?) OR (m.sender_id=? AND m.receiver_id=?)
+          ORDER BY m.id DESC LIMIT 100""",(u["id"],friend_id,friend_id,u["id"])).fetchall()
+    return jsonify(friend=dict(friend),messages=[dict(x) for x in reversed(rows)])
+
+@app.post("/api/friends/<int:friend_id>/messages")
+@login_required
+@rate_limit("direct_message", 60, 60)
+def send_direct_message(friend_id):
+    u=current_user(); d=request.get_json(silent=True) or {}; body=clean_text(d.get("body"),1000)
+    if not body: return jsonify(error="empty_message"),400
+    if filtered_message(body): return jsonify(error="message_blocked"),422
+    with db() as c:
+        friend=c.execute("SELECT id FROM users WHERE id=? AND status='active'",(friend_id,)).fetchone()
+        if not friend or not _are_friends(c,u["id"],friend_id): return jsonify(error="friends_only"),403
+        cur=c.execute("INSERT INTO direct_messages(sender_id,receiver_id,body,created_at) VALUES(?,?,?,?)",(u["id"],friend_id,body,now()))
+    return jsonify(id=cur.lastrowid),201
 
 @app.get("/api/settings")
 def get_settings():
