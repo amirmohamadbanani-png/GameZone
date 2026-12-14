@@ -45,6 +45,38 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#22566b;background:#eff9fc
 footer{text-align:center;color:#d9d4e8;background:linear-gradient(100deg,#17243a,#34204f);padding:30px;margin-top:35px}
 @media(max-width:720px){ #owner .owner-layout{grid-template-columns:1fr}#owner .owner-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#owner .owner-sidebar .side-label{grid-column:1/-1}#owner .owner-sidebar button{text-align:center;padding:9px 6px}}
 @media(max-width:600px){header{align-items:flex-start;flex-direction:column}.hero{padding:28px 18px}}
+
+/* GameZone neon gaming landing-page refresh */
+:root{color-scheme:dark;--bg:#080f20;--panel:#101a31;--line:#26395d;--purple:#8b5cf6;--cyan:#16d9f5;--muted:#aab8d5;--green:#39f36b;--blue:#278cff;--yellow:#ffd52a;--ink:#f3f6ff;--plum:#281744}
+body{background:radial-gradient(ellipse at 12% 8%,#142b66 0,transparent 35%),radial-gradient(ellipse at 90% 15%,#123e3c 0,transparent 32%),linear-gradient(145deg,#050b18,#0b1530 55%,#130d27);color:#f3f6ff}
+header{background:rgba(5,12,29,.94);border-bottom:1px solid #263d6b;box-shadow:0 8px 28px #0008;backdrop-filter:blur(14px)}
+.logo{color:#39f36b;text-shadow:0 0 18px #39f36b55}.logo b{color:#24bfff}
+nav button,button{background:linear-gradient(135deg,#172443,#101a32);border:1px solid #2b416b;color:#eaf1ff;box-shadow:0 4px 14px #0003}
+button:hover{background:linear-gradient(120deg,#123c39,#17365e);border-color:#39f36b;color:#fff}
+button.primary{background:linear-gradient(100deg,#16d95c,#00aeea,#7145f5);color:#fff;box-shadow:0 0 22px #00d9ff30}
+main{width:min(1480px,96%);margin:22px auto}
+.hero{min-height:570px;padding:48px 42% 42px 30px;border:1px solid #2567a6;border-radius:22px;background:linear-gradient(90deg,rgba(4,12,31,.90),rgba(7,18,42,.53) 55%,rgba(5,12,29,.18)),url('/static/gamezone-hero.svg') center/cover no-repeat;box-shadow:0 18px 55px #0008}
+.hero h1{font-size:clamp(34px,5vw,58px);color:#fff;text-shadow:0 0 24px #00bfff88}.hero p{font-size:17px;color:#e2edff}
+.hero .status{color:#54f58a}
+#account{position:absolute;right:18px;top:18px;width:min(370px,39%);display:flex;flex-direction:column;gap:10px;margin:0;z-index:3}
+#account .panel{padding:16px;background:rgba(7,15,34,.94);border:1px solid #28e6a0;border-radius:16px;box-shadow:0 12px 35px #0009,0 0 18px #00e7a522}
+#account .panel h2{color:#fff;margin:0 0 8px}
+#account input{background:#111d38;border-color:#2b416b;color:#fff}
+#account input::placeholder{color:#aab8d5}
+#account .panel:nth-child(3){border-color:#7353bd}
+.panel,.game{background:linear-gradient(145deg,#111d37,#10172b 72%,#1b1532);border:1px solid #2b3f68;color:#edf3ff;box-shadow:0 12px 30px #0005}
+.panel h2,.owner-heading h2{color:#f3f6ff}.game h3{color:#61caff}.game p,.muted{color:#aab8d5}
+.tag{color:#69ff9c;background:#103b32;border-color:#1d7957}
+input,select,textarea{background:#101b34;border-color:#2b416b;color:#f3f6ff}
+input:focus,select:focus,textarea:focus{outline:2px solid #28e6a0;border-color:#28e6a0}
+.game-filters{background:linear-gradient(110deg,#101b34,#151d39,#20163a)}
+#owner .owner-sidebar{background:linear-gradient(165deg,#09152c,#102c43 52%,#291744);border-color:#35527f}
+#owner .owner-heading h2{color:#fff}
+#profileTools{border-color:#267c69;background:linear-gradient(120deg,#102a2a,#111d37,#20163a)}
+footer{background:linear-gradient(100deg,#050c1d,#17264a,#25143e);color:#dce7ff;border-top:1px solid #2a416b}
+@media(max-width:850px){.hero{padding:30px 24px;min-height:0}#account{position:static;width:100%;margin-top:24px}.hero h1,.hero p,.hero .row,.hero .status{max-width:100%}}
+@media(max-width:600px){main{width:94%}.hero{padding:24px 16px}.hero h1{font-size:32px}}
+
 </style></head>
 <body>
 <header><div class="logo">GAME<b>ZONE</b></div><nav><button data-t="navGames" onclick="scrollToId('games')">بازی‌ها</button><button data-t="navAccount" onclick="scrollToId('account')">حساب کاربری</button><button data-t="navManage" onclick="scrollToId('owner')">مدیریت</button></nav><select id="languageSelect" aria-label="Language" style="width:auto;min-width:145px;margin:0"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="ur">اردو</option><option value="pt-BR">Português (Brasil)</option><option value="nl">Nederlands</option><option value="pl">Polski</option><option value="uk">Українська</option><option value="el">Ελληνικά</option><option value="sv">Svenska</option><option value="no">Norsk</option><option value="da">Dansk</option><option value="fi">Suomi</option><option value="cs">Čeština</option><option value="ro">Română</option><option value="hu">Magyar</option><option value="id">Bahasa Indonesia</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option></select><span id="who" class="muted" data-t="guest">مهمان</span><button id="logoutBtn" class="hidden" type="button" onclick="logoutUser()">خروج</button></header>
@@ -181,6 +213,7 @@ async function manageChannelMembers(id){try{const d=await api('/api/admin/channe
 $('#channelCreateForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/admin/channels',{method:'POST',body:new FormData(e.target)});e.target.reset();msg('کانال ساخته شد.');await loadChannels();await loadAdmin('channels')}catch(err){msg(err.message)}};
 $('#apiKeyForm').onsubmit=async e=>{e.preventDefault();try{const d=await api('/api/admin/api-keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});msg('کلید ساخته شد؛ همین حالا آن را ذخیره کن: '+d.api_key);e.target.reset();loadAdmin('api-keys')}catch(err){msg(err.message)}};
 const languageSelect=document.getElementById('languageSelect');const savedLanguage=localStorage.getItem('gamezone-language')||'fa';applyLanguage(savedLanguage);languageSelect.addEventListener('change',()=>applyLanguage(languageSelect.value));
+document.querySelector('.hero')?.appendChild(document.getElementById('account'));
 refresh().catch(e=>{$('#health').textContent='خطا در اتصال: '+e.message;msg(e.message)});
 loadChannels();
 </script></body></html>
