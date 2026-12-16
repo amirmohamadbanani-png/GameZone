@@ -573,7 +573,7 @@ def list_games():
     return jsonify(games=[dict(r) for r in rows])
 
 @app.post("/api/games")
-@roles("owner","admin","support")
+@login_required
 def create_game():
     u=current_user()
     title=clean_text(request.form.get("title"),120)
@@ -595,7 +595,9 @@ def create_game():
         if size <= 0:
             target.unlink(missing_ok=True)
             return jsonify(error="empty_file"),400
-        status="pending" if u["role"]=="support" or ext==".exe" else "published"
+        # Ordinary users and Support must wait for Owner/Admin review.
+        # Executable installers always require review, including staff uploads.
+        status="pending" if u["role"] not in ("owner","admin") or ext==".exe" else "published"
         with db() as c:
             cur=c.execute("""INSERT INTO games(title,category,description,price_irr,file_name,original_name,file_size,status,uploaded_by,created_at)
             VALUES(?,?,?,?,?,?,?,?,?,?)""",(title,category,description,price,stored,original,size,status,u["id"],now()))
