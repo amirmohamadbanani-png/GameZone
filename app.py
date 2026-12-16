@@ -424,16 +424,19 @@ def api_session():
 def register():
     d=request.get_json(silent=True) or {}
     username=clean_text(d.get("username"),40)
-    email=clean_text(d.get("email"),254).lower()
     password=str(d.get("password") or "")
-    if len(username)<3 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email) or len(password)<12:
-        return jsonify(error="invalid_registration", message="نام کاربری، ایمیل معتبر و رمز عبور حداقل ۱۲ کاراکتری لازم است."),400
+    if len(username)<3 or len(password)<12 or len(password)>128:
+        return jsonify(error="invalid_registration", message="نام کاربری باید حداقل ۳ کاراکتر و رمز عبور باید حداقل ۱۲ کاراکتر باشد."),400
+    # The legacy schema keeps email NOT NULL; ordinary accounts do not use email.
+    # A reserved .invalid address satisfies that internal column without collecting
+    # or pretending to verify a real email address.
+    internal_email = "user-" + hashlib.sha256(username.casefold().encode("utf-8")).hexdigest() + "@accounts.gamezone.invalid"
     try:
         with db() as c:
             if c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE",(username,)).fetchone():
-                return jsonify(error="email_or_username_exists"),409
+                return jsonify(error="username_exists", message="این نام کاربری قبلاً استفاده شده است."),409
             cur=c.execute("INSERT INTO users(username,email,password_hash,role,status,email_verified,created_at) VALUES(?,?,?,'user','active',1,?)",
-                          (username,email,generate_password_hash(password),now()))
+                          (username,internal_email,generate_password_hash(password),now()))
             uid=cur.lastrowid
     except sqlite3.IntegrityError:
         return jsonify(error="email_or_username_exists"),409
