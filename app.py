@@ -513,9 +513,15 @@ def claim_role():
             c.execute("UPDATE users SET role='owner' WHERE id=?",(u["id"],))
         audit(u["id"],"claim_owner","user",u["id"],"first_owner_setup")
         return jsonify(user=current_user(), owner_claimed=True)
-    mapping={"admin":os.getenv("ROLE_CODE_ADMIN"),"support":os.getenv("ROLE_CODE_SUPPORT")}
-    target=next((role for role,secret in mapping.items() if secret and hmac.compare_digest(code,secret)),None)
-    if not target: return jsonify(error="invalid_invitation_code"),403
+    mapping={"admin":os.getenv("ROLE_CODE_ADMIN", "").strip(),
+             "support":os.getenv("ROLE_CODE_SUPPORT", "").strip()}
+    if not mapping["admin"] or not mapping["support"]:
+        return jsonify(error="role_codes_not_configured",
+                       message="کدهای مدیر و پشتیبانی در تنظیمات Render کامل تنظیم نشده‌اند."),503
+    target=next((role for role,secret in mapping.items() if hmac.compare_digest(code,secret)),None)
+    if not target:
+        return jsonify(error="invalid_invitation_code",
+                       message="کد واردشده معتبر نیست. کد مدیر و پشتیبانی را از Owner دریافت کن."),403
     u=current_user()
     if u["role"]=="owner": return jsonify(error="owner_role_immutable"),400
     with db() as c:
